@@ -1,0 +1,42 @@
+/* Gedeelde stijl van alle spellen. Elk spel kiest eigen kleuren met --grond en --knop. */
+:root{--creme:#fff4dc;--inkt:#1b2350;--rood:#d93f3c;--geel:#ffc83d;--munt:#5fd0b5;--grond:#23306b;--licht:#fff4dc}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif;font-weight:700;color:var(--licht);background:var(--grond);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,a{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:5px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.scherm{position:fixed;inset:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:auto}
+.start{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:22px;text-align:center;padding-top:84px}
+.start>.rond{position:absolute;left:16px;top:max(16px,env(safe-area-inset-top))}
+h1{font-size:clamp(38px,10vw,72px);line-height:1;letter-spacing:-.02em}
+.rond{width:56px;height:56px;border-radius:50%;background:#0004;display:grid;place-items:center;flex:none;color:#fff}
+.rond svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.uit .golf,.kruis{display:none}.uit .kruis{display:inline}
+.balk{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.balk>div{display:flex;gap:10px}
+.keuzes{display:grid;gap:14px;width:min(100%,440px)}
+.keuze{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px;padding:10px 24px;border-radius:26px;background:var(--creme);color:var(--inkt);font-size:26px;box-shadow:0 7px 0 #0004;text-align:left}
+.keuze b{font-size:34px;white-space:nowrap}
+.groot{min-height:68px;padding:0 30px;border-radius:24px;background:var(--geel);color:var(--inkt);font-size:25px;box-shadow:0 6px 0 #0004}
+.keuze:active,.groot:active{transform:translateY(5px);box-shadow:0 2px 0 #0004}
+/* Korte uitleg onderaan: doorzichtig, je tikt er doorheen, en het spel houdt er ruimte voor vrij. */
+#spel{padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + 38px)}
+#uitleg,.uitleg{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);padding:5px 14px;border-radius:14px;background:#0b103059;color:#fff;font-size:15px;line-height:1.2;text-align:center;pointer-events:none;z-index:6}
+@media (min-width:700px) and (min-height:600px){#uitleg,.uitleg{font-size:19px}#spel{padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px)}}
+.klaar{position:fixed;inset:0;z-index:20;background:#0b1030b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:20px;color:var(--creme)}
+.klaar .plaatje{font-size:min(34vmin,200px);line-height:1;animation:komt .7s cubic-bezier(.2,1.3,.5,1)}
+.klaar h2{font-size:clamp(30px,8vmin,56px);line-height:1.1}
+.klaar p{font-size:20px}
+.klaar .rij{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.snipper{position:fixed;top:-20px;width:12px;height:18px;z-index:21;pointer-events:none;animation:val linear forwards}
+.nee{animation:nee .35s}
+@keyframes komt{from{transform:scale(0)}}
+@keyframes nee{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes val{to{transform:translateY(110vh) rotate(720deg)}}
+@media (orientation:landscape) and (max-height:480px){
+ .start{gap:14px;padding-top:16px}.keuzes{grid-auto-flow:column;grid-auto-columns:1fr;width:100%;padding:0 4px}
+ .keuze{flex-direction:column;justify-content:center;gap:2px;font-size:20px;padding:8px;text-align:center}
+ .klaar{gap:12px}
+}
+@media (prefers-reduced-motion:reduce){.snipper{display:none}.nee,.klaar .plaatje{animation:none}}

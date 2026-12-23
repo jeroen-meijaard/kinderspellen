@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doolhof</title>
+<meta name="claude:search" content="Doolhofspel voor kinderen van 4 tot 7 jaar. Kies cavia Boefje of Liefje en sleep die door de heg naar het eten, in drie groottes, speel met twee spelers tegelijk op een gedeeld scherm, of teken zelf een doolhof en laat een ander hem oplossen. Groene tuin met heggen en zandpaden.">
+<meta name="theme-color" content="#1f5a3c">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<style>
+:root{--grond:#1f5a3c}
+.keuze b{font-size:30px}
+.keuze img{vertical-align:-.12em}
+#dier img,.dier img{transition:transform .12s}
+.keuze img,.ding img,.klaar img{width:1em;height:1em;pointer-events:none}
+#cavias{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,620px)}
+#cavias button{display:grid;justify-items:center;gap:6px;padding:18px 10px 20px;border-radius:30px;background:#c4e0a4;color:var(--inkt);font-size:clamp(28px,7vmin,46px);box-shadow:0 7px 0 #0004}
+#cavias button:active{transform:translateY(5px);box-shadow:0 2px 0 #0004}
+#cavias .beide{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px}
+#cavias img{width:min(100%,38vh,240px);height:auto;pointer-events:none}
+#cavias .beide img{width:min(22vw,18vh,120px)}
+#rijen{display:grid;gap:16px;width:min(100%,620px)}
+.rijtje{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 14px;background:#c4e0a4;color:var(--inkt);border-radius:28px;padding:12px 16px;font-size:26px;text-align:left}
+.rijtje img{width:clamp(56px,16vmin,100px);height:auto}
+.maten{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.maten button{min-height:60px;border-radius:18px;background:#fff8;color:var(--inkt);font-size:20px}
+.maten button[aria-pressed=true]{background:var(--geel);box-shadow:0 4px 0 #0003}
+#samen{display:grid;grid-template:auto minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr);gap:8px;overflow:hidden;touch-action:none;padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + 38px)}
+.helft{display:grid;place-items:center;min-height:0;position:relative;touch-action:none;border-radius:20px;background:#17462e}
+.helft.klaar2::after{content:attr(data-klaar);position:absolute;z-index:3;background:var(--geel);color:var(--inkt);font-size:26px;padding:10px 22px;border-radius:20px;animation:komt .4s}
+@media (orientation:landscape){#samen{grid-template:minmax(0,1fr)/auto minmax(0,1fr) minmax(0,1fr)}#samen .balk{align-self:start}#samen .balk span,#samen .balk i{display:none}#rijen{grid-template-columns:1fr 1fr;width:min(100%,900px)}}
+#spel{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+#vak{flex:1;min-height:0;display:grid;place-items:center;touch-action:none}
+#veld,.veld{position:relative;display:grid;background:#efd9a4;touch-action:none;cursor:pointer;border-radius:10px;box-shadow:0 0 0 5px #17462e}
+.heg{background:#3f9a5c;box-shadow:inset 0 calc(var(--c)*-.2) 0 #2b7444}
+.spoor::after{content:"";display:block;width:26%;aspect-ratio:1;margin:37%;border-radius:50%;background:#d98a4b}
+.ding{position:absolute;left:0;top:0;width:var(--c);height:var(--c);display:grid;place-items:center;font-size:calc(var(--c)*.82);line-height:1;pointer-events:none}
+#dier,#doel,.dier,.doel{font-size:max(calc(var(--c)*.92),28px)}
+#dier,.dier{transition:transform .06s linear;z-index:2}
+.bouw #dier,.bouw #doel{outline:3px dashed #d93f3c;outline-offset:-2px;border-radius:30%}
+#tekst{text-align:center;font-size:19px;min-height:26px}
+#knoppen{display:flex;gap:12px;justify-content:center}
+#sterren{font-size:24px}
+@media (orientation:landscape) and (max-height:480px){
+ #wie h1{font-size:34px}#cavias{grid-template-columns:1fr 1fr 1fr;width:min(100%,680px)}#cavias .beide{grid-column:auto;flex-wrap:wrap}#cavias .beide img{width:76px}
+ .maten button{min-height:50px;font-size:17px}
+ #spel{display:grid;grid-template:auto 1fr auto/200px 1fr;column-gap:16px}
+ #spel .balk{flex-direction:column;align-items:flex-start}#vak{grid-area:1/2/4/3}#knoppen{flex-direction:column}
+ #knoppen .groot{min-height:52px;font-size:20px;padding:0 16px}#tekst{font-size:16px}
+}
+</style>
+</head>
+<body>
+<main id="wie" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Met wie speel je?</h1>
+  <div id="cavias">
+    <button data-wie="0"><img src="../samen/cavia-boefje.svg" alt="">Boefje</button>
+    <button data-wie="1"><img src="../samen/cavia-liefje.svg" alt="">Liefje</button>
+    <button id="tweeen" class="beide"><img src="../samen/cavia-boefje.svg" alt=""><img src="../samen/cavia-liefje.svg" alt="">Samen</button>
+  </div>
+</main>
+
+<main id="start" class="scherm start" hidden>
+  <button class="rond" id="anders" aria-label="Kies een andere cavia" data-icoon="huis"></button>
+  <h1>Doolhof</h1>
+  <div class="keuzes">
+    <button class="keuze" data-maat="klein">Klein <b class="duo" aria-hidden="true"></b></button>
+    <button class="keuze" data-maat="middel">Middel <b class="duo" aria-hidden="true"></b></button>
+    <button class="keuze" data-maat="groot">Groot <b class="duo" aria-hidden="true"></b></button>
+    <button class="keuze" id="zelf">Zelf bouwen <b aria-hidden="true">✏️</b></button>
+  </div>
+</main>
+
+<main id="kies2" class="scherm start" hidden>
+  <button class="rond" id="terug2" aria-label="Terug" data-icoon="huis"></button>
+  <h1>Samen spelen</h1>
+  <div id="rijen"></div>
+  <button class="groot" id="start2">Start</button>
+</main>
+
+<main id="samen" class="scherm" hidden>
+  <div class="balk"><button class="rond" id="stop2" aria-label="Terug" data-icoon="huis"></button><span>Boefje en Liefje</span><i style="width:56px"></i></div>
+  <div class="helft"></div><div class="helft"></div>
+  <div class="uitleg">Sleep allebei je eigen cavia naar het eten.</div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+    <span id="sterren"></span>
+    <div><button class="rond" id="hulp" aria-label="Laat een stukje van de weg zien" data-icoon="hulp"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div>
+  <div id="vak"><div id="veld"></div></div>
+  <div id="tekst" aria-live="polite"></div>
+  <div id="knoppen" hidden><button class="groot" id="leeg">Leeg</button><button class="groot" id="speel">Spelen</button></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script>
+// ---- Makkelijk aan te passen: breedte en hoogte in gangen ----
+const MATEN = {klein:[3,4], middel:[6,8], groot:[9,13]};
+const plaat = (wie, naam) => `<img src="../samen/cavia-${wie}.svg" alt="${naam}" draggable="false">`;
+const DUO = [ // [van boven, eten, wie, wat, van opzij]
+  [plaat('boefje-boven','Boefje'),'🥬','Boefje','de sla',plaat('boefje','Boefje')],
+  [plaat('liefje-boven','Liefje'),'🥕','Liefje','de wortel',plaat('liefje','Liefje')]
+];
+const MATEN_SAMEN = {klein:[3,4], middel:[5,6], groot:[7,9]}; // op een half scherm
+const BOUW = [11,15]; // eigen doolhof, in vakjes
+// --------------------------------------------------------------
+let B, H, muur, dier, doel, sterren, gepakt, duo, maat, bouwen = false, eigen = false, klaar = false, rij = [], loper, draai = 90;
+
+const nr = (x,y) => y*B + x, xy = i => [i%B, Math.floor(i/B)];
+const burenVan = ({B,H}, i) => { const x = i%B, y = Math.floor(i/B), r = []; if (y) r.push(i-B); if (x<B-1) r.push(i+1); if (y<H-1) r.push(i+B); if (x) r.push(i-1); return r; };
+const rand = i => { const [x,y] = xy(i); return !x || !y || x === B-1 || y === H-1; };
+
+// Kortste weg over het pad; geeft de vakjes na 'van', of null.
+const weg = (van, naar) => zoekWeg({B,H,muur}, van, naar);
+function zoekWeg(v, van, naar) {
+  const uit = new Map([[van,null]]), q = [van];
+  for (const c of q) {
+    if (c === naar) { const w = []; for (let k = c; k !== van; k = uit.get(k)) w.unshift(k); return w; }
+    for (const b of burenVan(v,c)) if (!v.muur[b] && !uit.has(b)) { uit.set(b,c); q.push(b); }
+  }
+  return null;
+}
+function maakVeld(b, h, aantalSterren) {
+  const B = b*2+1, H = h*2+1, muur = Array(B*H).fill(true), nr = (x,y) => y*B + x, buren = i => burenVan({B,H}, i);
+  const stapel = [[0,0]]; muur[nr(1,1)] = false;
+  while (stapel.length) {
+    const [x,y] = stapel.at(-1);
+    const kan = [[0,1],[1,0],[0,-1],[-1,0]].filter(([p,q]) => x+p >= 0 && y+q >= 0 && x+p < b && y+q < h && muur[nr((x+p)*2+1,(y+q)*2+1)]);
+    if (!kan.length) { stapel.pop(); continue; }
+    const [p,q] = kies1(kan);
+    muur[nr(x*2+1+p,y*2+1+q)] = muur[nr((x+p)*2+1,(y+q)*2+1)] = false; stapel.push([x+p,y+q]);
+  }
+  const dier = nr(1,1);
+  // Het eten ligt op het verste punt.
+  const ver = new Map([[dier,0]]), q = [dier];
+  for (const c of q) for (const b2 of buren(c)) if (!muur[b2] && !ver.has(b2)) { ver.set(b2, ver.get(c)+1); q.push(b2); }
+  const doel = q.at(-1);
+  const dood = q.filter(c => c !== dier && c !== doel && buren(c).filter(n => !muur[n]).length === 1);
+  return {B, H, muur, dier, doel, sterren:new Set(hussel(dood).slice(0,aantalSterren))};
+}
+
+function teken() {
+  $('veld').style.gridTemplateColumns = `repeat(${B},var(--c))`;
+  $('veld').style.gridAutoRows = 'var(--c)';
+  $('veld').innerHTML = muur.map(m => `<i class="${m ? 'heg' : ''}"></i>`).join('') +
+    [...sterren].map(s => `<span class="ding" data-ster="${s}">⭐</span>`).join('') +
+    `<span class="ding" id="doel">${duo[1]}</span><span class="ding" id="dier">${duo[0]}</span>`;
+  $('spel').classList.toggle('bouw', bouwen);
+  uitleg(bouwen ? 'Veeg om heg te tekenen of weg te halen.' : `Sleep ${duo[2]} met je vinger naar het eten.`);
+  $('knoppen').hidden = !bouwen; $('hulp').hidden = bouwen;
+  draai = 90; kijk(1); toonSterren(); pasMaat();
+}
+const zetOp = (e,i) => { const [x,y] = xy(i); e.style.transform = `translate(calc(var(--c)*${x}),calc(var(--c)*${y}))`; };
+function kijk(d) { // neus in de looprichting, via de kortste draai
+  const wil = {[-B]:0, 1:90, [B]:180, [-1]:270}[d] ?? 90; draai += ((wil-draai)%360+540)%360-180;
+  $('dier').firstElementChild.style.transform = `rotate(${draai}deg)`;
+}
+function pasMaat() {
+  if ($('spel').hidden) return;
+  const v = $('vak'), c = Math.floor(Math.min((v.clientWidth-10)/B, (v.clientHeight-10)/H));
+  $('veld').style.setProperty('--c', c + 'px');
+  zetOp($('dier'), dier); zetOp($('doel'), doel);
+  document.querySelectorAll('[data-ster]').forEach(e => zetOp(e, +e.dataset.ster));
+}
+new ResizeObserver(pasMaat).observe($('vak'));
+const toonSterren = () => $('sterren').textContent = sterren.size || gepakt ? '⭐'.repeat(gepakt) + '☆'.repeat(sterren.size) : '';
+
+function toonScherm(s) { for (const n of ['wie','start','kies2','samen','spel']) $(n).hidden = n !== s; }
+function stop() { clearInterval(loper); loper = null; rij = []; }
+function nieuw(m) {
+  stop(); maat = m; bouwen = eigen = klaar = false; gepakt = 0; 
+  toonScherm('spel');
+  let [b,h] = MATEN[m]; const v = $('vak');
+  if (v.clientWidth > v.clientHeight*1.1) [b,h] = [h,b]; // liggend scherm
+  ({B,H,muur,dier,doel,sterren} = maakVeld(b, h, m === 'klein' ? 0 : 3)); teken();
+  zegt(`Breng ${duo[2]} naar ${duo[3]}.`);
+}
+const zegt = t => { $('tekst').textContent = t; zeg(t); };
+
+// ---- Lopen ----
+function loopNaar(i) {
+  if (klaar || muur[i]) return;
+  const w = weg(rij.at(-1) ?? dier, i);
+  if (!w || !w.length || w.length > 8) return; // wel volgen, niet voorzeggen
+  rij.push(...w); loper ??= setInterval(stap, 55);
+}
+function stap() {
+  if (!rij.length) { stop(); return; }
+  $('veld').children[dier].classList.add('spoor');
+  const van = dier; dier = rij.shift(); zetOp($('dier'), dier); kijk(dier-van);
+  if (sterren.delete(dier)) { gepakt++; document.querySelector(`[data-ster="${dier}"]`).remove(); toonSterren(); goedGeluid(); }
+  if (dier === doel) {
+    stop(); klaar = true; $('doel').hidden = true;
+    const knoppen = eigen ? [['Nog een keer', speelEigen],['Verder bouwen', bouw]] : [['Nog een doolhof', () => nieuw(maat)]];
+    feest(duo[4], `${duo[2]} heeft ${duo[3]} gevonden!`, gepakt ? `Je hebt ${gepakt} ${gepakt === 1 ? 'ster' : 'sterren'}!` : '', [...knoppen, ['Stoppen', naarStart]]);
+  }
+}
+function naarStart() { stop(); window.speechSynthesis?.cancel(); toonScherm('start'); }
+
+// ---- Zelf bouwen ----
+function bouw() {
+  stop(); bouwen = true; eigen = true; klaar = false; gepakt = 0; sterren = new Set();
+  const o = lees('doolhof-eigen', null); toonScherm('spel');
+  if (o && o.muur?.length === o.B*o.H) ({B,H,muur,dier,doel} = o);
+  else leegVeld();
+  teken(); zegt(`Versleep ook ${duo[2]} en het eten.`);
+}
+function leegVeld() {
+  const v = $('vak'); [B,H] = v.clientWidth > v.clientHeight*1.1 ? [...BOUW].reverse() : BOUW;
+  muur = Array.from({length:B*H}, (_,i) => rand(i)); dier = nr(1,1); doel = nr(B-2,H-2); 
+}
+const bewaarEigen = () => bewaar('doolhof-eigen', {B,H,muur,dier,doel});
+function speelEigen() { const o = lees('doolhof-eigen', null); if (o) ({B,H,muur,dier,doel} = o); bouwen = klaar = false; gepakt = 0; teken(); zegt(`Breng ${duo[2]} naar ${duo[3]}.`); }
+$('speel').onclick = () => {
+  bewaarEigen();
+  if (!weg(dier,doel)) { foutGeluid(); $('veld').classList.remove('nee'); void $('veld').offsetWidth; $('veld').classList.add('nee'); zegt('Er is nog geen weg. Maak een opening in de heg.'); return; }
+  speelEigen();
+};
+$('leeg').onclick = () => { leegVeld(); teken(); bewaarEigen(); };
+
+let pak = null, vorig = null; // pak: 'dier', 'doel', 'heg' of 'weg'
+function vakje(e) {
+  const r = $('veld').getBoundingClientRect(), x = Math.floor((e.clientX-r.left)/r.width*B), y = Math.floor((e.clientY-r.top)/r.height*H);
+  return x < 0 || y < 0 || x >= B || y >= H ? -1 : nr(x,y);
+}
+function kleur(i) {
+  if (rand(i) || i === dier || i === doel || muur[i] === (pak === 'heg')) return;
+  muur[i] = pak === 'heg'; $('veld').children[i].classList.toggle('heg', muur[i]); tikGeluid();
+}
+function lijn(van, naar) { // vult gaten op bij snel tekenen
+  const [a,b] = xy(van), [c,d] = xy(naar), n = Math.max(Math.abs(c-a),Math.abs(d-b));
+  for (let k = 0; k <= n; k++) kleur(nr(Math.round(a+(c-a)*k/(n||1)), Math.round(b+(d-b)*k/(n||1))));
+}
+function sleep(e) {
+  const i = vakje(e); if (i < 0) return;
+  if (!bouwen) return loopNaar(i);
+  if (pak === 'dier' || pak === 'doel') {
+    if (rand(i) || i === (pak === 'dier' ? doel : dier)) return;
+    muur[i] = false; $('veld').children[i].classList.remove('heg');
+    if (pak === 'dier') dier = i; else doel = i;
+    zetOp($(pak), i);
+  } else lijn(vorig ?? i, i);
+  vorig = i;
+}
+$('vak').addEventListener('pointerdown', e => {
+  const i = vakje(e); if (i < 0) return;
+  $('vak').setPointerCapture(e.pointerId); vorig = null;
+  pak = !bouwen ? 'loop' : i === dier ? 'dier' : i === doel ? 'doel' : muur[i] ? 'weg' : 'heg';
+  sleep(e);
+});
+$('vak').addEventListener('pointermove', e => { if (pak) sleep(e); });
+for (const n of ['pointerup','pointercancel']) $('vak').addEventListener(n, () => { if (pak && bouwen) bewaarEigen(); pak = null; });
+document.addEventListener('keydown', e => {
+  const d = {ArrowUp:-B, ArrowDown:B, ArrowLeft:-1, ArrowRight:1}[e.key];
+  if (d && !$('spel').hidden && !bouwen && !rij.length) { e.preventDefault(); loopNaar(dier + d); }
+});
+$('hulp').onclick = () => { // de volgende zes stappen lichten even op
+  const w = klaar ? null : weg(rij.at(-1) ?? dier, doel); if (!w) return;
+  w.slice(0,6).forEach((i,k) => $('veld').children[i].animate([{background:'#ffc83d'},{background:'#ffc83d',offset:.7},{background:'#efd9a4'}], {duration:1600,delay:k*90}));
+};
+document.querySelectorAll('[data-maat]').forEach(k => k.onclick = () => nieuw(k.dataset.maat));
+// ---- Samen: ieder een eigen helft, met een eigen vinger ----
+let maten = lees('doolhof-samen', ['klein','klein']), spelers = [];
+function toonKeuze() {
+  $('rijen').innerHTML = DUO.map((d,i) => `<div class="rijtje">${d[4]}<b>${d[2]}</b><div class="maten">${Object.keys(MATEN_SAMEN).map(m => `<button data-i="${i}" data-m="${m}" aria-pressed="${maten[i] === m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div></div>`).join('');
+  $('rijen').querySelectorAll('button').forEach(k => k.onclick = () => { maten[k.dataset.i] = k.dataset.m; bewaar('doolhof-samen', maten); tikGeluid(); toonKeuze(); });
+}
+function speler(vak, duo, maat, klaar) {
+  let [b,h] = MATEN_SAMEN[maat] ?? MATEN_SAMEN.klein; if (vak.clientWidth > vak.clientHeight*1.1) [b,h] = [h,b];
+  const v = maakVeld(b, h, 0); let rij = [], loper, draai = 90, vinger = null, af = false;
+  vak.className = 'helft'; vak.dataset.klaar = `${duo[2]} is er!`;
+  vak.innerHTML = `<div class="veld">${v.muur.map(m => `<i class="${m ? 'heg' : ''}"></i>`).join('')}<span class="ding doel">${duo[1]}</span><span class="ding dier">${duo[0]}</span></div>`;
+  const veld = vak.firstElementChild, dier = veld.querySelector('.dier'), doel = veld.querySelector('.doel');
+  const zet = (e,i) => e.style.transform = `translate(calc(var(--c)*${i%v.B}),calc(var(--c)*${Math.floor(i/v.B)}))`;
+  const kijk = d => { const wil = {[-v.B]:0, 1:90, [v.B]:180, [-1]:270}[d] ?? 90; draai += ((wil-draai)%360+540)%360-180; dier.firstElementChild.style.transform = `rotate(${draai}deg)`; };
+  veld.style.gridTemplateColumns = `repeat(${v.B},var(--c))`; veld.style.gridAutoRows = 'var(--c)';
+  const maatNemen = () => { if (vak.clientWidth) veld.style.setProperty('--c', Math.floor(Math.min((vak.clientWidth-14)/v.B, (vak.clientHeight-14)/v.H)) + 'px'); };
+  maatNemen(); zet(dier, v.dier); zet(doel, v.doel); kijk(1);
+  const kijker = new ResizeObserver(maatNemen); kijker.observe(vak);
+  const stop = () => { clearInterval(loper); loper = null; rij = []; };
+  function stap() {
+    if (!rij.length) return stop();
+    veld.children[v.dier].classList.add('spoor');
+    const van = v.dier; v.dier = rij.shift(); zet(dier, v.dier); kijk(v.dier-van);
+    if (v.dier === v.doel) { stop(); af = true; doel.hidden = true; vak.classList.add('klaar2'); goedGeluid(); klaar(); }
+  }
+  function naar(i) {
+    if (af || i < 0 || v.muur[i]) return;
+    const w = zoekWeg(v, rij.at(-1) ?? v.dier, i);
+    if (w?.length && w.length <= 8) { rij.push(...w); loper ??= setInterval(stap, 55); }
+  }
+  const volg = e => {
+    const r = veld.getBoundingClientRect(), x = Math.floor((e.clientX-r.left)/r.width*v.B), y = Math.floor((e.clientY-r.top)/r.height*v.H);
+    if (x >= 0 && y >= 0 && x < v.B && y < v.H) naar(y*v.B+x);
+  };
+  // Elke helft volgt zijn eigen vinger, dus twee kinderen kunnen tegelijk slepen.
+  vak.onpointerdown = e => { if (vinger !== null) return; vinger = e.pointerId; try { vak.setPointerCapture(vinger); } catch {} volg(e); };
+  vak.onpointermove = e => { if (e.pointerId === vinger) volg(e); };
+  vak.onpointerup = vak.onpointercancel = e => { if (e.pointerId === vinger) vinger = null; };
+  return {v, duo, weg:() => { stop(); af = true; kijker.disconnect(); }, toets:(dx,dy) => { if (!rij.length) naar(v.dier + dx + dy*v.B); }, get af() { return af; }};
+}
+function stopSamen() { spelers.forEach(s => s.weg()); spelers = []; }
+function begin2() {
+  stopSamen(); toonScherm('samen');
+  const klaar = () => {
+    if (!spelers.every(s => s.af)) return;
+    const ronde = spelers; setTimeout(() => { if (ronde === spelers) feest(DUO.map(d => d[4]).join(''), 'Allebei gevonden!', 'Boefje en Liefje smullen ervan.', [['Nog een keer', begin2], ['Stoppen', naarKeuze]]); }, 900);
+  };
+  spelers = [...document.querySelectorAll('.helft')].map((vak,i) => speler(vak, DUO[i], maten[i], klaar));
+  zeg('Breng Boefje naar de sla, en Liefje naar de wortel.');
+}
+function naarKeuze() { stopSamen(); window.speechSynthesis?.cancel(); toonKeuze(); toonScherm('kies2'); }
+$('tweeen').onclick = () => { naarKeuze(); goedGeluid(); zeg('Samen spelen'); };
+$('terug2').onclick = () => toonScherm('wie'); $('start2').onclick = begin2; $('stop2').onclick = naarKeuze;
+document.addEventListener('keydown', e => { // op een laptop: Boefje met WASD, Liefje met de pijltjes
+  if ($('samen').hidden || !spelers.length) return;
+  const w = {w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.toLowerCase()], p = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if (w) spelers[0].toets(...w); if (p) { e.preventDefault(); spelers[1].toets(...p); }
+});
+
+document.querySelectorAll('[data-wie]').forEach(k => k.onclick = () => {
+  duo = DUO[k.dataset.wie]; document.querySelectorAll('.duo').forEach(b => b.innerHTML = `${duo[4]} ${duo[1]}`);
+  toonScherm('start'); goedGeluid(); zeg(duo[2]);
+});
+$('anders').onclick = () => { window.speechSynthesis?.cancel(); toonScherm('wie'); };
+$('zelf').onclick = bouw; $('terug').onclick = naarStart;
+</script>
+</body>
+</html>

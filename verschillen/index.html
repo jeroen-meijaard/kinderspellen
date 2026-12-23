@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zoek de verschillen</title>
+<meta name="claude:search" content="Zoek de verschillen met dieren, voor kinderen van 4 tot 7 jaar. Twee platen van de boerderij, de zee, de jungle, de sneeuw of het caviahok; tik aan wat anders is. Elke plaat wordt steeds opnieuw gemaakt, met drie, vijf of zeven verschillen.">
+<meta name="theme-color" content="#a3466b">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<style>
+:root{--grond:#a3466b}
+.keuze b{font-size:30px}
+#spel{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:10px;overflow:hidden}
+#teller{font-size:22px}
+#platen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0}
+.plaat{position:relative;width:var(--b);height:calc(var(--b)*.75);--s:calc(var(--b)/400);border-radius:18px;overflow:hidden;box-shadow:0 0 0 4px var(--creme);cursor:pointer;touch-action:manipulation;flex:none}
+.plaat svg{position:absolute;inset:0;width:100%;height:100%}
+.d{position:absolute;line-height:1;transform:translate(-50%,-50%);pointer-events:none}
+.d img{width:1em;height:1em;display:block}
+.ring,.mis{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;border:calc(var(--s)*5) solid #e5262b;box-shadow:0 0 0 calc(var(--s)*2) #fff;animation:komt2 .3s}
+.tip{border-color:#ffc83d;animation:tip .5s 5 alternate}
+.mis{border:0;box-shadow:none;font-size:calc(var(--s)*34);color:#e5262b;-webkit-text-stroke:calc(var(--s)*5) #fff;paint-order:stroke fill;animation:weg .8s forwards}
+@keyframes komt2{from{transform:translate(-50%,-50%) scale(2);opacity:0}}
+@keyframes tip{from{opacity:.2}}
+@keyframes weg{60%{opacity:1}to{opacity:0}}
+@media (orientation:landscape){#platen{flex-direction:row}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Zoek de verschillen</h1>
+  <div class="keuzes">
+    <button class="keuze" data-n="3">3 verschillen <b aria-hidden="true">🐣</b></button>
+    <button class="keuze" data-n="5">5 verschillen <b aria-hidden="true">🦊</b></button>
+    <button class="keuze" data-n="7">7 verschillen <b aria-hidden="true">🦉</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="hulp" aria-label="Wijs een verschil aan" data-icoon="hulp"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div>
+  <div id="platen"><div class="plaat"></div><div class="plaat"></div></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script>
+// De platen zijn 400 bij 300. Plek: [x, y, grootte]. Deel: een stukje van de tekening met een A- en een B-versie.
+const NAAM = {'🐄':'de koe','🐖':'het varken','🐑':'het schaap','🐎':'het paard','🐓':'de haan','🐕':'de hond','🐈':'de kat','🦆':'de eend','🐇':'het konijn','🐐':'de geit','🦋':'de vlinder','🐝':'de bij','🐦':'de vogel','🐞':'het lieveheersbeestje',
+  '🐟':'de vis','🐠':'de gele vis','🐡':'de kogelvis','🐙':'de octopus','🦀':'de krab','🐢':'de schildpad','🐬':'de dolfijn','🦈':'de haai','🐳':'de walvis','🦑':'de inktvis','🐚':'de schelp','🦞':'de kreeft',
+  '🐒':'de aap','🐅':'de tijger','🐆':'het luipaard','🐘':'de olifant','🦒':'de giraf','🦓':'de zebra','🦏':'de neushoorn','🐊':'de krokodil','🦜':'de papegaai','🐍':'de slang','🐸':'de kikker','🦍':'de gorilla',
+  '🐧':'de pinguïn','🦌':'het hert','🐺':'de wolf','🦊':'de vos','🦉':'de uil','🐿️':'de eekhoorn','🐻':'de beer','🦢':'de zwaan','🦅':'de arend',
+  '🥕':'de wortel','🥬':'de sla','🥒':'de komkommer','🍎':'de appel','🌽':'de maïs','🥦':'de broccoli','🍓':'de aardbei','boefje':'Boefje','liefje':'Liefje'};
+const KLEURT = new Set([...'🐄🐖🐓🐕🐈🦆🦋🐝🐦🐞🐟🐠🐡🐙🦀🐢🐬🐳🦑🦞🐒🐅🐆🦒🐊🦜🐍🐸🦌🦊🐻🥕🥬🥒🍎🌽🥦🍓']); // grijze en witte dieren verkleuren niet
+const DRAAIT = new Set([...'🐄🐖🐑🐎🐓🐕🐈🦆🐇🐐🐟🐠🐢🐬🦈🐳🐒🐅🐆🐘🦒🦓🦏🐊🦜🐍🦌🦢','boefje','liefje']); // van opzij getekend
+const boom = (x,y,k) => `<path d="M${x-6} ${y}h12v-34h-12z" fill="#8a5a35"/><circle cx="${x}" cy="${y-52}" r="30" fill="${k}"/>`;
+const spar = (x,y,k) => `<path d="M${x-5} ${y}h10v-14h-10z" fill="#7a5233"/><path d="M${x} ${y-84}l26 38h-12l18 32h-64l18-32h-12z" fill="${k}"/>`;
+const bloem = (x,y,k) => `<path d="M${x} ${y}v22" stroke="#2f7d3b" stroke-width="4"/><g fill="${k}"><circle cx="${x-7}" cy="${y}" r="7"/><circle cx="${x+7}" cy="${y}" r="7"/><circle cx="${x}" cy="${y-7}" r="7"/><circle cx="${x}" cy="${y+7}" r="7"/></g><circle cx="${x}" cy="${y}" r="5" fill="#ffd84a"/>`;
+const PLATEN = [
+  {naam:'de boerderij',
+    achter:'<path d="M0 0h400v300H0z" fill="#a9dcf5"/><path d="M0 130q90-40 200-10t200-14v194H0z" fill="#9bd06f"/><path d="M0 190q140-34 400 0v110H0z" fill="#7dbd58"/><path d="M46 72 92 38l46 34v66H46z" fill="#c8483c"/><path d="M38 76 92 32l54 44-7 8-47-38-47 38z" fill="#7c2d28"/>',
+    delen:[{x:92,y:118,r:22,a:'<path d="M76 100h32v38H76z" fill="#fff4dc"/>',b:'<path d="M76 100h32v38H76z" fill="#3b78c9"/>',zin:'De deur heeft een andere kleur!'},
+      {x:350,y:38,r:28,a:'<circle cx="350" cy="38" r="22" fill="#ffd23c"/>',b:'',zin:'De zon is weg!'},
+      {x:318,y:88,r:30,a:boom(318,138,'#4d9a45')+'<g fill="#e23c35"><circle cx="306" cy="80" r="5"/><circle cx="328" cy="76" r="5"/><circle cx="320" cy="98" r="5"/></g>',b:boom(318,138,'#4d9a45'),zin:'De appels zijn weg uit de boom!'},
+      {x:92,y:72,r:15,a:'<circle cx="92" cy="72" r="9" fill="#fff4dc"/>',b:'<path d="M83 63h18v18H83z" fill="#fff4dc"/>',zin:'Het raam is nu vierkant!'}],
+    grond:[[196,150,42],[262,160,40],[40,196,46],[118,206,48],[205,220,50],[290,214,46],[362,204,46],[70,266,46],[160,276,42],[330,270,48]], lucht:[[200,44,26],[262,72,26]],
+    dieren:['🐄','🐖','🐑','🐎','🐓','🐕','🐈','🦆','🐇','🐐'], vliegers:['🦋','🐝','🐦','🐞']},
+  {naam:'de zee',
+    achter:'<path d="M0 0h400v300H0z" fill="#3fa3d6"/><path d="M0 0h400v70Q200 110 0 70z" fill="#62bde6"/><path d="M0 250q100-30 210-8t190-10v68H0z" fill="#ecd08a"/><path d="M250 262q10-40 44-36t40 40z" fill="#7d7f96"/>',
+    delen:[{x:30,y:226,r:28,a:'<path d="M20 262q-16-30 0-50t2-32q18 22 6 40t8 42zM42 262q-6-24 6-36t0-24q16 16 8 32t2 28z" fill="#2e9a5b"/>',b:'<path d="M20 262q-16-30 0-50t2-32q18 22 6 40t8 42zM42 262q-6-24 6-36t0-24q16 16 8 32t2 28z" fill="#e0567f"/>',zin:'De zeeplant heeft een andere kleur!'},
+      {x:372,y:222,r:26,a:'<g fill="#f2784b"><path d="M366 256h10v-52h-10z"/><path d="M350 222h8v18h12v8h-20zM392 212h-8v18h-12v8h20z"/></g>',b:'',zin:'Het koraal is weg!'},
+      {x:200,y:270,r:22,a:'<path d="m200 252 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="#f2603c"/>',b:'<path d="m200 252 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="#8a4fc9"/>',zin:'De zeester heeft een andere kleur!'},
+      {x:22,y:40,r:22,a:'<g fill="none" stroke="#fff" stroke-width="3"><circle cx="18" cy="48" r="8"/><circle cx="32" cy="30" r="5"/><circle cx="16" cy="22" r="4"/></g>',b:'',zin:'De luchtbellen zijn weg!'}],
+    grond:[[90,52,46],[180,46,42],[280,56,54],[362,60,42],[70,124,46],[160,122,50],[250,132,44],[340,140,50],[110,190,44],[200,196,46],[292,196,42]], lucht:[[104,270,30],[322,274,30]],
+    dieren:['🐟','🐠','🐡','🐙','🐢','🐬','🦈','🐳','🦑'], vliegers:['🦀','🐚','🦞']},
+  {naam:'de jungle',
+    achter:'<path d="M0 0h400v300H0z" fill="#c9ecc0"/><path d="M0 0h400v46q-30 26-60 6t-70 8-70-6-70 8-60-8-70 4z" fill="#2f8a4c"/><path d="M0 130q200-40 400 0v170H0z" fill="#8fce6d"/><path d="M0 200q200-30 400 6v94H0z" fill="#6fb654"/><path d="M0 40h22v150H0zM378 40h22v150h-22z" fill="#8a5a35"/>',
+    delen:[{x:44,y:262,r:22,a:bloem(44,258,'#e5426b'),b:bloem(44,258,'#4d6fe0'),zin:'De bloem heeft een andere kleur!'},
+      {x:365,y:262,r:24,a:'<ellipse cx="365" cy="268" rx="28" ry="12" fill="#57b8e0"/><path d="M352 268a10 5 0 1 0 20 0l-10-2z" fill="#2f8a4c"/>',b:'<ellipse cx="365" cy="268" rx="28" ry="12" fill="#57b8e0"/>',zin:'Het blad in het water is weg!'},
+      {x:330,y:66,r:26,a:'<path d="M330 40v44" stroke="#2f7d3b" stroke-width="4"/><path d="M322 82q-2 20 12 22 4-12 0-22z" fill="#ffd23c"/><path d="M330 82q6 18 18 16 0-12-10-20z" fill="#f2b92c"/>',b:'<path d="M330 40v44" stroke="#2f7d3b" stroke-width="4"/>',zin:'De bananen zijn weg!'},
+      {x:200,y:262,r:22,a:bloem(200,262,'#fff'),b:'',zin:'De witte bloem is weg!'}],
+    grond:[[78,128,48],[150,116,46],[222,122,52],[296,136,48],[56,196,46],[128,190,48],[206,196,46],[282,206,50],[352,196,44],[112,262,44],[280,270,46]], lucht:[[110,66,30],[210,68,28]],
+    dieren:['🐅','🐆','🐘','🦒','🦓','🦏','🐊','🐍','🦍','🐒'], vliegers:['🦜','🦋','🐸']},
+  {naam:'de sneeuw',
+    achter:'<path d="M0 0h400v300H0z" fill="#33508a"/><g fill="#fff"><circle cx="40" cy="30" r="2.500"/><circle cx="120" cy="52" r="2"/><circle cx="190" cy="20" r="2.500"/><circle cx="260" cy="48" r="2"/><circle cx="300" cy="18" r="2.500"/><circle cx="90" cy="84" r="2"/></g><path d="M0 140l70-60 60 50 80-74 90 78 50-34 50 40v160H0z" fill="#8fb0dc"/><path d="M0 150q200-40 400 4v146H0z" fill="#e6f1fb"/><path d="M0 214q180-26 400 10v76H0z" fill="#fff"/>',
+    delen:[{x:352,y:36,r:26,a:'<circle cx="352" cy="36" r="20" fill="#ffeaa3"/>',b:'<path d="M352 16a20 20 0 1 0 18 28 16 16 0 0 1-18-28z" fill="#ffeaa3"/>',zin:'De maan heeft een andere vorm!'},
+      {x:40,y:120,r:32,a:spar(40,160,'#2f7d4f'),b:spar(40,160,'#2f7d4f')+'<path d="m40 62 4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z" fill="#ffd23c"/>',zin:'Er staat een ster op de boom!'},
+      {x:356,y:120,r:22,a:'<g><circle cx="356" cy="150" r="20" fill="#fff" stroke="#b9cfe6" stroke-width="2"/><circle cx="356" cy="122" r="14" fill="#fff" stroke="#b9cfe6" stroke-width="2"/><circle cx="351" cy="120" r="2"/><circle cx="361" cy="120" r="2"/><path d="m356 124 14 4-14 2z" fill="#f28a2e"/></g><path d="M344 110h24v-4h-5V92h-14v14h-5z" fill="#22263a"/>',b:'<g><circle cx="356" cy="150" r="20" fill="#fff" stroke="#b9cfe6" stroke-width="2"/><circle cx="356" cy="122" r="14" fill="#fff" stroke="#b9cfe6" stroke-width="2"/><circle cx="351" cy="120" r="2"/><circle cx="361" cy="120" r="2"/><path d="m356 124 14 4-14 2z" fill="#f28a2e"/></g>',zin:'De sneeuwpop heeft geen hoed meer!'},
+      {x:200,y:138,r:26,a:'<path d="M164 164a36 34 0 0 1 72 0z" fill="#d3e6f7" stroke="#8fb0dc" stroke-width="3"/><path d="M188 164a12 14 0 0 1 24 0z" fill="#33508a"/>',b:'<path d="M164 164a36 34 0 0 1 72 0z" fill="#d3e6f7" stroke="#8fb0dc" stroke-width="3"/><path d="M188 164a12 14 0 0 1 24 0z" fill="#e5733c"/>',zin:'Het licht brandt in de iglo!'}],
+    grond:[[106,160,42],[284,164,44],[48,212,46],[124,216,46],[206,212,46],[288,224,48],[362,214,44],[78,268,44],[164,272,46],[248,276,42],[336,272,46]], lucht:[[80,46,28],[232,68,28]],
+    dieren:['🐧','🦌','🐺','🦊','🐿️','🐻','🐇','🦢'], vliegers:['🦉','🦅','🐦']},
+  {naam:'het hok van Boefje en Liefje',
+    achter:'<path d="M0 0h400v300H0z" fill="#d9a76a"/><g stroke="#b9854c" stroke-width="4"><path d="M0 40h400M0 80h400M0 120h400"/></g><path d="M0 150q100-20 200 0t200-6v156H0z" fill="#f0d98c"/><g stroke="#d9b95a" stroke-width="3" stroke-linecap="round"><path d="M20 190l24-10M90 176l22 8M170 200l26-6M250 186l20 10M330 196l24-8M60 250l22 8M150 262l26-8M240 256l22 6M340 252l24 8M200 230l18-8"/></g>',
+    delen:[{x:70,y:98,r:36,a:'<path d="M26 90 70 52l44 38v58H26z" fill="#c8583c"/><path d="M52 148v-26a18 18 0 0 1 36 0v26z" fill="#4a2a20"/>',b:'<path d="M26 90 70 52l44 38v58H26z" fill="#3f86c9"/><path d="M52 148v-26a18 18 0 0 1 36 0v26z" fill="#4a2a20"/>',zin:'Het huisje heeft een andere kleur!'},
+      {x:362,y:76,r:28,a:'<path d="M350 40h24v62h-24z" fill="#bfe6f7" stroke="#6f8fa8" stroke-width="3"/><path d="M358 102h8v14h-8z" fill="#6f8fa8"/><path d="M352 62h20v38h-20z" fill="#57b8e0"/>',b:'<path d="M350 40h24v62h-24z" fill="#eef8fc" stroke="#6f8fa8" stroke-width="3"/><path d="M358 102h8v14h-8z" fill="#6f8fa8"/>',zin:'Het water is op!'},
+      {x:200,y:62,r:30,a:'<path d="M172 40h56v44h-56z" fill="#fff4dc" stroke="#8a5a35" stroke-width="4"/><path d="M200 76l-13-13a8 8 0 0 1 13-9 8 8 0 0 1 13 9z" fill="#e5426b"/>',b:'<path d="M172 40h56v44h-56z" fill="#fff4dc" stroke="#8a5a35" stroke-width="4"/>',zin:'Het hartje is weg!'}],
+    grond:[[176,170,74],[292,176,74],[90,226,78],[214,250,78],[338,250,78]], lucht:[[142,226,34],[262,230,32],[40,274,34],[150,280,32],[284,282,32],[372,190,30]],
+    dieren:['boefje','liefje'], dubbel:true, vliegers:['🥕','🥬','🥒','🍎','🌽','🥦','🍓']}
+];
+
+let aantal, plaat, volgorde = [], verschillen, klaar = false, ronde = 0, tekstTimer;
+const platen = [...document.querySelectorAll('.plaat')];
+const html = o => { // een dier op zijn plek
+  const wat = o.wat.length > 4 && NAAM[o.wat]?.[0] === o.wat[0].toUpperCase() ? `<img src="../samen/cavia-${o.wat}.svg" alt="">` : o.wat;
+  return `<span class="d" style="left:${o.x/4}%;top:${o.y/3}%;font-size:calc(var(--s)*${o.g});${o.kleur ? 'filter:hue-rotate(150deg) saturate(1.3);' : ''}transform:translate(-50%,-50%) scaleX(${o.om ? -1 : 1})">${wat}</span>`;
+};
+const Zin = (w, rest) => { const n = NAAM[w]; return n[0].toUpperCase() + n.slice(1) + rest; };
+function maakVerschil(o, vrij, nr) { // geeft een andere versie van dit dier, of null
+  const kan = ['weg','ander'];
+  if (o.g < 60) kan.push('groter');
+  if (KLEURT.has(o.wat)) kan.push('kleur');
+  if (aantal > 3 && DRAAIT.has(o.wat)) kan.push('om');
+  const s = kies1(kan), b = {...o};
+  if (s === 'weg') return {b:null, zin:Zin(o.wat,' is weg!')};
+  if (s === 'ander') { const w = plaat.dubbel && plaat.dieren.includes(o.wat) ? plaat.dieren.find(d => d !== o.wat) : vrij[o.soort].pop(); if (!w) return {b:null, zin:Zin(o.wat,' is weg!')}; b.wat = w; return {b, zin:`${Zin(o.wat,'')} is nu ${NAAM[w]}!`}; }
+  if (s === 'groter') { b.g = o.g*(aantal > 5 ? 1.4 : 1.6); return {b, zin:Zin(o.wat,' is niet even groot!')}; }
+  if (s === 'kleur') { b.kleur = true; return {b, zin:Zin(o.wat,' heeft een andere kleur!')}; }
+  b.om = !o.om; return {b, zin:Zin(o.wat,' kijkt de andere kant op!')};
+}
+function begin(n) {
+  ronde++; aantal = n; klaar = false; $('start').hidden = true; $('spel').hidden = false;
+  if (!volgorde.length) volgorde = hussel(PLATEN); if (volgorde[0] === plaat) volgorde.push(volgorde.shift()); plaat = volgorde.shift();
+  // Vul de plekken; bij dieren die op kunnen komt elk dier maar één keer voor.
+  const vrij = {dieren:hussel(plaat.dieren), vliegers:hussel(plaat.vliegers)}, items = [];
+  const leg = (plekken, soort, max) => { for (const [x,y,g] of hussel(plekken).slice(0,max)) { const wat = plaat.dubbel && soort === 'dieren' ? kies1(plaat.dieren) : vrij[soort].pop(); if (wat) items.push({x, y, g, wat, soort, om:DRAAIT.has(wat) && Math.random() < .4}); } };
+  leg(plaat.grond, 'dieren', plaat.dubbel ? 4 : Math.min(7, plaat.dieren.length-1)); leg(plaat.lucht, 'vliegers', plaat.dubbel ? 5 : 2);
+  items.sort((a,b) => a.y-b.y);
+  // Kies wat er anders wordt: hooguit twee stukjes van de tekening, de rest dieren.
+  const delen = hussel(plaat.delen).slice(0, Math.min(aantal > 3 ? 2 : 1, plaat.delen.length)), anders = new Map(); verschillen = [];
+  for (const d of delen) verschillen.push({x:d.x, y:d.y, r:d.r, zin:d.zin});
+  for (const o of hussel(items).slice(0, aantal-delen.length)) { const v = maakVerschil(o, vrij); anders.set(o,v.b); verschillen.push({x:o.x, y:o.y, r:Math.max(22,o.g*.62), zin:v.zin}); }
+  platen.forEach((p,k) => {
+    p.innerHTML = `<svg viewBox="0 0 400 300">${plaat.achter}${plaat.delen.map(d => k && delen.includes(d) ? d.b : d.a).join('')}</svg>` +
+      items.map(o => { const v = k && anders.has(o) ? anders.get(o) : o; return v ? html(v) : ''; }).join('');
+  });
+  pasMaat(); teller(); uitleg('Zoek wat anders is en tik erop.'); clearTimeout(tekstTimer);
+  zeg(`Kijk goed naar ${plaat.naam}. Zoek ${aantal} verschillen.`);
+}
+const teller = () => $('teller').textContent = `${verschillen.filter(v => v.af).length} / ${verschillen.length}`;
+function pasMaat() {
+  const r = $('platen'), w = r.clientWidth-10, h = r.clientHeight-10; if (w < 0) return;
+  const b = innerWidth > innerHeight ? Math.min((w-12)/2, h/.75) : Math.min(w, (h-12)/2/.75);
+  r.style.setProperty('--b', Math.floor(b) + 'px');
+}
+new ResizeObserver(pasMaat).observe($('platen'));
+function ring(v, extra = '') {
+  return platen.map(p => { const e = document.createElement('i'); e.className = 'ring ' + extra; e.style.cssText = `left:${v.x/4}%;top:${v.y/3}%;width:${v.r/2}%;aspect-ratio:1`; p.append(e); return e; });
+}
+platen.forEach(p => p.addEventListener('click', e => {
+  if (klaar) return;
+  const r = p.getBoundingClientRect(), x = (e.clientX-r.left)/r.width*400, y = (e.clientY-r.top)/r.height*300;
+  const af = v => Math.hypot(v.x-x,v.y-y), v = verschillen.filter(v => af(v) < Math.max(30,v.r+6)).sort((a,b) => af(a)-af(b));
+  const t = v.find(v => !v.af);
+  if (!t) { if (v.length) return; foutGeluid(); const m = document.createElement('i'); m.className = 'mis'; m.textContent = '✕'; m.style.cssText = `left:${x/4}%;top:${y/3}%`; p.append(m); setTimeout(() => m.remove(), 800); return; }
+  t.af = true; document.querySelectorAll('.tip').forEach(e => e.remove()); ring(t); teller(); goedGeluid(); uitleg(t.zin); zeg(t.zin);
+  clearTimeout(tekstTimer); const n = ronde;
+  if (verschillen.every(v => v.af)) { klaar = true; setTimeout(() => { if (n === ronde) feest('🔍', 'Alle verschillen gevonden!', '', [['Nog een plaat', () => begin(aantal)], ['Stoppen', naarStart]]); }, 2200); }
+  else tekstTimer = setTimeout(() => { if (n === ronde) uitleg('Zoek wat anders is en tik erop.'); }, 4000);
+}));
+$('hulp').onclick = () => {
+  const v = verschillen.find(v => !v.af); if (klaar || !v || document.querySelector('.tip')) return;
+  const e = ring(v,'tip'); setTimeout(() => e.forEach(i => i.remove()), 2600);
+};
+function naarStart() { ronde++; clearTimeout(tekstTimer); window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+document.querySelectorAll('[data-n]').forEach(k => k.onclick = () => begin(+k.dataset.n));
+$('terug').onclick = naarStart;
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vrije trap</title>
+<meta name="claude:search" content="Voetbalspel met vrije trappen voor kinderen van 4 tot 7 jaar. Kies een land en het shirt en veeg de bal over het muurtje of met een bocht erlangs in het doel; daarna ben jij keeper. Speel een toernooi om de beker, een losse wedstrijd of met twee spelers tegelijk.">
+<meta name="theme-color" content="#1f7a3a">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/voetbal.css">
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Vrije trap</h1>
+  <div class="keuzes">
+    <button class="keuze" data-wijze="toernooi">Toernooi <b aria-hidden="true">🏆</b></button>
+    <button class="keuze" data-wijze="makkelijk">Makkelijk <b aria-hidden="true">⚽</b></button>
+    <button class="keuze" data-wijze="moeilijk">Moeilijk <b aria-hidden="true">🔥</b></button>
+    <button class="keuze" data-wijze="samen">Met z'n tweeën <b aria-hidden="true">👫</b></button>
+  </div>
+  <div id="bekers" aria-label="Gewonnen bekers"></div>
+</main>
+
+<main id="kies" class="scherm start" hidden>
+  <button class="rond" id="terugKies" aria-label="Terug" data-icoon="huis"></button>
+  <h1 id="kiesTitel">Kies je land</h1>
+  <div id="landen"></div>
+</main>
+
+<main id="schema" class="scherm start" hidden>
+  <button class="rond" id="terugSchema" aria-label="Stoppen" data-icoon="huis"></button>
+  <h1 id="schemaTitel"></h1>
+  <div id="duels"></div>
+  <button class="groot" id="speelRonde">Spelen</button>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <canvas id="veld" aria-label="Voetbalveld met doel, keeper en bal"></canvas>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Stoppen" data-icoon="huis"></button>
+    <div id="stand"></div>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button>
+  </div></div>
+  <div id="roep" aria-live="polite"></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script>const VRIJ = true;</script>
+<script src="../samen/voetbal.js"></script>
+</body>
+</html>

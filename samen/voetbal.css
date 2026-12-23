@@ -1,0 +1,25 @@
+/* Penalty's en Vrije trap */
+:root{--grond:#1f7a3a}
+.keuze b{font-size:30px}
+#landen{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;width:min(100%,680px)}
+#landen button{display:grid;justify-items:center;gap:2px;padding:8px 4px 10px;border-radius:20px;background:#d9efc6;color:var(--inkt);font-size:16px;box-shadow:0 5px 0 #0004}
+#landen button:active{transform:translateY(4px);box-shadow:0 1px 0 #0004}
+#landen button:disabled{opacity:.3}
+#landen canvas{width:76px;height:76px}
+#kies{gap:14px;justify-content:flex-start}
+#kies h1{font-size:clamp(28px,7.5vw,54px)}
+#bekers{font-size:28px;min-height:36px}
+#duels{display:grid;gap:10px;width:min(100%,520px)}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;background:#0d3a1c70;border-radius:20px;padding:6px 10px;font-size:16px}
+.duel span{display:grid;justify-items:center}.duel canvas{width:46px;height:46px}
+.duel.mij{background:var(--geel);color:var(--inkt);font-size:20px}.duel.mij canvas{width:84px;height:84px}
+@media (orientation:landscape) and (max-height:480px){#schema{padding-top:12px;gap:10px}#schema h1{font-size:30px}#duels{grid-template-columns:1.4fr 1fr;width:min(100% - 120px,680px)}.duel.mij{grid-row:span 3}.duel{padding:2px 8px;font-size:14px}.duel canvas{width:30px;height:30px}}
+#spel{padding:0;overflow:hidden}
+#veld{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#boven{position:absolute;left:0;right:0;top:0;padding:max(12px,env(safe-area-inset-top)) 12px 0;pointer-events:none}
+#boven .rond{pointer-events:auto;background:#0d3a1cb0}
+#boven #stand{display:block;background:#0d3a1cb0;border-radius:18px;padding:6px 14px;text-align:center;font-size:clamp(19px,5vmin,30px);line-height:1.15;white-space:nowrap}
+#stand small{display:flex;justify-content:center;gap:16px;font-size:12px;letter-spacing:2px}
+#roep{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:clamp(44px,13vmin,110px);line-height:1;pointer-events:none;-webkit-text-stroke:10px var(--inkt);paint-order:stroke fill;color:var(--geel)}
+#roep.pop{animation:komt .35s cubic-bezier(.2,1.4,.5,1)}
+@media (orientation:landscape) and (max-height:480px){#kies{padding-top:14px}#landen{grid-template-columns:repeat(6,1fr);width:min(100% - 130px,680px)}#landen canvas{width:58px;height:58px}#landen button{font-size:14px;padding:4px}}

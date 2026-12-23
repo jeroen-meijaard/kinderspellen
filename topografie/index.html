@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ontdek Nederland</title>
+<meta name="claude:search" content="Topografiespel voor kinderen rond 6 jaar. Leg de twaalf provincies van Nederland als puzzel op de kaart, of zoek ze op naam. Blauwe zee, gekleurde provincies en een weetje bij elk goed antwoord.">
+<meta name="theme-color" content="#1c6ea4">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/kaartspel.css">
+<style>:root{--grond:#1c6ea4}</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Ontdek Nederland</h1>
+  <div class="keuzes">
+    <button class="keuze" data-soort="puzzel" data-aantal="12">Leg de puzzel <b aria-hidden="true">🧩</b></button>
+    <button class="keuze" data-soort="zoek" data-aantal="6">Zoek er 6 <b aria-hidden="true">🔍</b></button>
+    <button class="keuze" data-soort="zoek" data-aantal="12">Zoek ze alle 12 <b aria-hidden="true">🏆</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="hulp" aria-label="Wijs de plek aan" data-icoon="hulp"></button>
+    <button class="rond" id="lees" aria-label="Lees voor" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div>
+  <svg id="kaart" role="img" aria-label="Kaart van Nederland"></svg>
+  <div class="paneel"><div id="vraag" aria-live="polite"></div><div id="weetje"></div><svg id="stuk"></svg></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/kaart.js"></script>
+<script src="../samen/kaart-nl.js"></script>
+<script>const KAART = NEDERLAND;</script>
+<script src="../samen/kaartspel.js"></script>
+</body>
+</html>

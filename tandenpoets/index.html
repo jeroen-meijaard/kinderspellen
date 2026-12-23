@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tandenpoetsen</title>
+<meta name="claude:search" content="Tandenpoetsspel in 3D voor jonge kinderen. Kies wat je hebt gegeten en poets de vieze tanden van een monster schoon, of poets echt mee met een gewone of elektrische borstel en een klok van twee minuten langs binnenkant, buitenkant en bovenkant; met camera zie je jezelf met tandplak die verdwijnt.">
+<meta name="theme-color" content="#2f86a8">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#2f86a8}
+.keuze b{font-size:30px}
+#soortBorstel{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(100%,440px);background:#0003;border-radius:22px;padding:6px}
+#soortBorstel button{min-height:56px;border-radius:17px;background:none;color:#fff;font-size:16px;line-height:1.15;padding:4px 8px}
+#soortBorstel button[aria-pressed=true]{background:var(--creme);color:var(--inkt)}
+#balk6.vier{grid-template-columns:repeat(4,1fr)}
+#beurten{font-size:20px}
+#hapjes{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}#hapjes button{min-height:92px;font-size:15px}#hapjes b{font-size:44px}
+#poetsNu:disabled{opacity:.4}
+#drie3{position:absolute;inset:0}
+#film,#laag{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#film{transform:scaleX(-1)}
+.cam #drie3{inset:auto 10px 38px auto;width:min(44%,230px);height:min(40%,200px);border-radius:22px;overflow:hidden;box-shadow:0 0 0 4px #fff,0 6px 18px #0006;z-index:2}
+#stapTitel{font-size:24px;text-align:center;line-height:1.15}#stapTip{font-size:17px;text-align:center;line-height:1.25;min-height:42px}
+#balk6{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-width:560px;width:100%;margin:0 auto}
+#balk6 i{height:14px;border-radius:7px;background:#0000001a;overflow:hidden}#balk6 i::before{content:"";display:block;height:100%;width:var(--v,0%);background:#35b38f;border-radius:7px}
+#balk6.een{grid-template-columns:1fr}
+.speel #teller{font-size:24px}
+@media (orientation:landscape) and (max-height:480px){#hapjes button{min-height:66px;font-size:13px}#hapjes b{font-size:30px}#eten{gap:8px}#eten h1{font-size:28px}#stapTitel{font-size:20px}#stapTip{font-size:15px}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Tandenpoetsen</h1>
+  <div class="keuzes">
+    <button class="keuze" id="naarEten">Poetsspel <b aria-hidden="true">🍭</b></button>
+    <button class="keuze" data-poets="klok">Echt poetsen <b aria-hidden="true">🪥</b></button>
+    <button class="keuze" data-poets="camera">Met camera <b aria-hidden="true">📷</b></button>
+  </div>
+  <div id="soortBorstel" role="group" aria-label="Welke tandenborstel?"><button data-borstel="gewoon">🪥 Gewone borstel</button><button data-borstel="elektrisch">⚡ Elektrische borstel</button></div>
+  <div id="beurten" aria-label="Poetsbeurten"></div>
+</main>
+
+<main id="eten" class="scherm start" hidden>
+  <button class="rond" id="terugEten" aria-label="Terug" data-icoon="huis"></button>
+  <h1>Wat heb je gegeten?</h1>
+  <div class="tegels" id="hapjes"></div>
+  <button class="groot" id="poetsNu" disabled>Poetsen!</button>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"><video id="film" playsinline muted autoplay hidden></video><canvas id="laag" hidden></canvas><div id="drie3"></div></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Stoppen" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button>
+  </div></div>
+  <div id="paneel"><div id="stapTitel"></div><div id="stapTip"></div><div id="balk6"></div><div class="rijtje3" id="knoppen"></div></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const DUUR = 120; // seconden echt poetsen
+const HAPJES = { // plaatje, naam, kleur op de tanden, zoet?
+  choco:['🍫','chocola','#5b3219',true], lolly:['🍭','lolly','#ef3f7d',true], koek:['🍪','koekje','#a56a2c',true], drop:['🖤','drop','#29232b',true],
+  spaghetti:['🍝','spaghetti','#dd4a22',false], broccoli:['🥦','broccoli','#3d8f38',false], aardbei:['🍓','aardbei','#cf2843',false], kaas:['🧀','kaas','#f0b32e',false], appel:['🍎','appel','#c9c25a',false], brood:['🍞','boterham','#c08a4e',false]
+};
+// De drie B's van de tandarts: binnenkant, buitenkant, bovenkant. Eerst onder, dan boven.
+const ZONES = [['onder','binnen','Onder: de binnenkant','Zet de borstel schuin tegen de tanden. Maak kleine rondjes.'], ['onder','buiten','Onder: de buitenkant','Doe je tanden op elkaar en maak rondjes, tand voor tand.'], ['onder','boven','Onder: de bovenkant','Poets heen en weer over je kiezen.'],
+  ['boven','binnen','Boven: de binnenkant','Doe je mond wijd open. Kleine rondjes, vergeet de hoekjes niet.'], ['boven','buiten','Boven: de buitenkant','Rondjes van achter naar voor. Poets ook het randje bij je tandvlees.'], ['boven','boven','Boven: de kiezen','Heen en weer over de kiezen. Bijna klaar!']];
+const ELEKTRISCH = { // per kwart: binnenkant, buitenkant, bovenkant; twee tellen per tand
+  binnen:['de binnenkant','Zet de borstel op de tand. Tel tot twee en schuif door.'], buiten:['de buitenkant','Niet schrobben, de borstel doet het werk. Druk heel zacht.'], boven:['de bovenkant','Houd de borstel stil op elke kies en schuif rustig door.']
+};
+// ---------------------------------
+let borstelSoort = lees('poets-borstel','elektrisch'), plan = [];
+const elek = () => borstelSoort === 'elektrisch';
+function maakPlan() {
+  if (!elek()) { plan = ZONES.map(([k,o,titel,tip],i) => ({k,o,titel,tip,blok:i,rij:[0,1,2,3,4,5,6,7,8,9],van:i*DUUR/6,duur:DUUR/6})); return; }
+  plan = []; [['onder',-1,'Onder links'],['onder',1,'Onder rechts'],['boven',1,'Boven rechts'],['boven',-1,'Boven links']].forEach(([k,kant,naam],b) => ['binnen','buiten','boven'].forEach((o,j) => {
+    // kies de tanden die op het scherm aan de goede kant staan, van achter naar voor
+    const links = kant*(k === 'boven' ? -1 : 1)*(o === 'binnen' ? -1 : 1) < 0; plan.push({k, o, titel:`${naam}: ${ELEKTRISCH[o][0]}`, tip:ELEKTRISCH[o][1], blok:b, eerst:j === 0, rij:links ? [0,1,2,3,4] : [9,8,7,6,5], van:b*DUUR/4+j*DUUR/12, duur:DUUR/12});
+  }));
+}
+const T = toneel($('drie3'), {lucht:'#a9dff0', grond:'#d99aa0', oog:[0,0,14], kijk:[0,0,0], breed:7.2, hoog:7.6});
+let soort, vuil = [], wereld, borstel, kaken = {}, schuim = [], bezig = false, ronde = 0, gekozen = new Set(), monster;
+
+// ---- Tanden: tien per kaak, net als een melkgebit ----
+function maakKaak(boven) {
+  const g = groep(), tanden = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i-4.5)*.2, b = [.68,.66,.56,.52,.56][Math.min(i,9-i)], t = groep(), h = [.72,.76,.86,.8,.84][Math.min(i,9-i)];
+    const kies = Math.min(i,9-i) < 2; t.add(blok(b,h,kies ? .6 : .42,.17,mat('#fffdf6',.22),[0,h/2,0])); if (kies) for (const x of [-.15,.15]) t.add(bol(.13,mat('#fffdf6',.22),[x,h-.02,.08],[1,.6,1]), bol(.13,mat('#fffdf6',.22),[x,h-.02,-.13],[1,.6,1]));
+    t.position.set(Math.sin(a)*3.05,0,Math.cos(a)*2.1-2.1); t.rotation.y = a*.95; t.userData = {b, h, d:kies ? .3 : .21, i}; tanden.push(t); g.add(t);
+    const v = bol(.46,mat('#f08c97',.5),[t.position.x,-.16,t.position.z],[1,.72,.95]); g.add(v);
+  }
+  const o = groep(g); if (boven) g.rotation.z = Math.PI; o.userData = {tanden, g}; return o;
+}
+function maakVlek(tand, opp, kleur, zoet, groot = 1) {
+  const {b,h,d} = tand.userData, r = (.1+Math.random()*.07)*groot, p = opp === 'buiten' ? [(Math.random()-.5)*b*.62,h*(.25+Math.random()*.55),d] : opp === 'binnen' ? [(Math.random()-.5)*b*.62,h*(.25+Math.random()*.55),-d] : [(Math.random()-.5)*b*.6,h,(Math.random()-.5)*d];
+  const v = groep(bol(r,mat(kleur,.55),[0,0,0],opp === 'boven' ? [1.3,.35,1.2] : [1.3,1,.35]), bol(r*.6,mat(kleur,.55),[r*.9,r*.5,0],opp === 'boven' ? [1,.35,1] : [1,1,.35]));
+  if (zoet && opp === 'buiten') { // gaatjesbeestje
+    const m = groep(bol(.15,'#8a55d6',[0,0,.1]), bol(.05,'#ffffff',[-.055,.04,.225]), bol(.05,'#ffffff',[.055,.04,.225]), bol(.024,'#1b1420',[-.05,.04,.268]), bol(.024,'#1b1420',[.05,.04,.268])); for (const x of [-1,1]) { const s = kegel(.04,.12,'#8a55d6',[x*.07,.16,.1]); s.rotation.z = -x*.4; m.add(s); } v.add(m); v.userData.beest = m;
+  }
+  v.position.set(...p); Object.assign(v.userData,{opp, tand, leven:zoet ? 1.6 : 1, vol:zoet ? 1.6 : 1}); tand.add(v); vuil.push(v); return v;
+}
+function maakBorstel() { // haren wijzen naar -z, steel naar +y
+  const g = groep(blok(.5,1.15,.2,.2,'#ffffff',[0,0,.16]), blok(.24,3.2,.2,.11,'#35b9d6',[0,-2.05,.16]), blok(.34,1.5,.24,.15,'#ff8f3d',[0,-3.1,.16]));
+  for (let y = -2; y < 3; y++) for (let x = -1; x < 2; x++) g.add(cil(.065,.065,.3,(x+y)%2 ? '#35b9d6' : '#ffffff',[x*.14,y*.19,-.08],10).rotateX(Math.PI/2)); return g;
+}
+function maakElektrisch() { // ronde kop die zelf draait, dikke steel
+  const kop = groep(vorm(new THREE.CylinderGeometry(.3,.3,.14,32).rotateX(Math.PI/2),'#ffffff',[0,0,.08])); for (let i = 0; i < 19; i++) { const a = i*2.4, q = .062*Math.sqrt(i*1.1); kop.add(cil(.05,.05,.26,i%3 ? '#ffffff' : '#35b9d6',[Math.cos(a)*q,Math.sin(a)*q,-.1],10).rotateX(Math.PI/2)); }
+  const g = groep(kop, blok(.2,1.5,.2,.09,'#ffffff',[0,-.95,.18]), cil(.24,.17,.3,'#35b9d6',[0,-1.75,.18]), cil(.3,.25,2,'#35b9d6',[0,-2.85,.18]), bol(.1,'#ffffff',[0,-2.3,.46],[1,1,.4])); g.userData.kop = kop; return g;
+}
+function leeg() { if (wereld) T.scene.remove(wereld); wereld = groep(); T.scene.add(wereld); vuil = []; schuim.forEach(s => T.scene.remove(s)); schuim = []; kaken = {}; monster = null; borstel = elek() ? maakElektrisch() : maakBorstel(); wereld.add(borstel); }
+function bubbel(p, n = 2) { for (let i = 0; i < n && schuim.length < 70; i++) { const s = bol(.07+Math.random()*.1,mat('#ffffff',.15,{transparent:true,opacity:.85}),[p.x+(Math.random()-.5)*.7,p.y+(Math.random()-.5)*.6,p.z+Math.random()*.3]); s.castShadow = false; s.userData = {t:0, d:.7+Math.random()*.7, m:s.scale.x, vx:(Math.random()-.5)*.5}; T.scene.add(s); schuim.push(s); } }
+function schuimStap(dt) { schuim = schuim.filter(s => { const u = s.userData; u.t += dt; s.position.y += dt*.35; s.position.x += u.vx*dt; s.scale.setScalar(u.m*Math.sin(Math.min(1,u.t/u.d)*Math.PI)); if (u.t < u.d) return true; T.scene.remove(s); return false; }); }
+const schrob = () => toon(900+Math.random()*500,0,.05,'triangle',.035,600);
+function glans(tand) { const p = tand.getWorldPosition(new THREE.Vector3()); for (let i = 0; i < 4; i++) { const s = bol(.09,mat('#fff6b8',.2,{emissive:'#ffe45c',emissiveIntensity:1.2}),[p.x+(Math.random()-.5)*.8,p.y+(Math.random()-.5)*.8,p.z+.5]); s.userData = {t:0,d:.6+Math.random()*.4,m:.11,vx:0}; T.scene.add(s); schuim.push(s); } }
+
+// ---- Poetsspel ----
+function kiesEten() {
+  gekozen = new Set(); toonScherm('eten'); zeg('Wat heb je gegeten?'); $('poetsNu').disabled = true;
+  $('hapjes').innerHTML = Object.entries(HAPJES).map(([k,[p,n]]) => `<button data-hap="${k}" aria-pressed="false"><b>${p}</b>${n}</button>`).join('');
+  document.querySelectorAll('[data-hap]').forEach(b => b.onclick = () => { const k = b.dataset.hap; if (!gekozen.delete(k)) { if (gekozen.size >= 3) return foutGeluid(); gekozen.add(k); toon(300,0,.08,'square',.08,180); toon(260,.14,.08,'square',.08,160); zeg(HAPJES[k][1]); } b.setAttribute('aria-pressed',gekozen.has(k)); $('poetsNu').disabled = !gekozen.size; });
+}
+function poetsSpel() {
+  ronde++; soort = 'spel'; toonScherm('spel'); $('spel').className = 'scherm speel'; if (!T) return; leeg(); Object.assign(T,{breed:8.6,hoog:9.6}); T.oog.set(0,0,14); T.kijk.set(0,.35,0); T.scene.background = new THREE.Color('#a9dff0'); T.pas();
+  // vrolijk monster met zijn mond wijd open
+  const vel = '#7fd3a0', kop = vorm(new THREE.CircleGeometry(1,72),vel,[0,.55,-2.6],[4.9,5.1,1]); kop.castShadow = false; const mond = vorm(new THREE.CircleGeometry(1,64),mat('#7c2438',.9),[0,-.5,-2.45],[3.85,2.75,1]), lip = vorm(new THREE.TorusGeometry(1,.085,20,80),'#ef7f92',[0,-.5,-2.3],[3.85,2.75,3]);
+  const tong = bol(1,'#f0697f',[0,-1.75,-1.7],[1.75,.75,.8]); monster = groep(); for (const x of [-1,1]) { const o = groep(bol(.85,vel,[0,0,-.25]), bol(.68,mat('#ffffff',.2),[0,0,0]), bol(.32,mat('#1b1420',.15),[0,0,.5]), bol(.1,'#ffffff',[-.1,.14,.78])); o.position.set(x*1.55,3.75,-1.7); monster.add(o); } monster.children.forEach(o => o.userData.p = o.children[2]);
+  wereld.add(kop,mond,lip,tong,monster); for (const x of [-3.9,3.9]) wereld.add(bol(.5,mat('#ff9fb0',.9),[x,.9,-2.5],[1,.7,.1]));
+  kaken.boven = maakKaak(true); kaken.boven.position.set(0,1.28,.25); kaken.onder = maakKaak(false); kaken.onder.position.set(0,-2.3,.25); wereld.add(kaken.boven,kaken.onder);
+  const alle = [...kaken.boven.userData.tanden,...kaken.onder.userData.tanden]; let i = 0; const volgorde = hussel(alle);
+  for (const k of gekozen) for (let n = 0; n < Math.round(27/gekozen.size); n++) maakVlek(volgorde[i++%20],'buiten',HAPJES[k][2],HAPJES[k][3] && n < 3,1.15);
+  const zoet = [...gekozen].filter(k => HAPJES[k][3]); borstel.position.set(2,-3,2.2); bezig = true; $('stapTitel').textContent = 'Poets alles weg!'; $('stapTip').textContent = zoet.length ? 'Van zoet komen gaatjesbeestjes. Poets ze extra goed weg!' : 'Er zit nog eten tussen je tanden.';
+  $('balk6').className = 'een'; $('balk6').innerHTML = '<i></i>'; $('knoppen').innerHTML = ''; stand(); uitleg('Sleep de tandenborstel over de vieze tanden.'); zeg(zoet.length ? 'Kijk, gaatjesbeestjes! Poets ze weg.' : 'Poets alles weg!');
+}
+let totaal = 1; function stand() { const n = vuil.length; if (!n) return; totaal = n; $('teller').textContent = '0%'; }
+function toonStand() { const k = Math.round(100*(1-vuil.length/totaal)); $('teller').textContent = `${k}%`; $('balk6').firstChild.style.setProperty('--v',k+'%'); }
+let sleept = false, laatst = null;
+function borstelNaar(e) {
+  const s = T.straal(e), k = (1.05-s.origin.z)/s.direction.z, p = s.origin.clone().addScaledVector(s.direction,k); borstel.position.set(p.x,p.y,1.05); borstel.rotation.z = -.5+p.x*.09;
+  monster?.children.forEach(o => { const d = new THREE.Vector2(p.x-o.position.x,p.y-o.position.y).normalize(); o.userData.p.position.set(d.x*.24,d.y*.24,.48); });
+  if (!sleept || !laatst) { laatst = p; return; }
+  const van = laatst, weg = p.distanceTo(van); laatst = p; if (weg < .02) return; // de hele veeg telt mee, ook als je snel gaat
+  const af = q => { const k = Math.max(0,Math.min(1,((q.x-van.x)*(p.x-van.x)+(q.y-van.y)*(p.y-van.y))/(weg*weg))); return Math.hypot(q.x-van.x-(p.x-van.x)*k,q.y-van.y-(p.y-van.y)*k); }; const q = new THREE.Vector3(); let raak = false;
+  for (const v of [...vuil]) { v.getWorldPosition(q); if (af(q) > .62) continue; raak = true; v.userData.leven -= Math.min(weg,.7)*.95; if (v.userData.leven <= 0) veegWeg(v); else v.scale.setScalar(.45+.55*v.userData.leven/v.userData.vol); }
+  if (Math.random() < .5) { bubbel(new THREE.Vector3(p.x,p.y,1.2),raak ? 3 : 1); schrob(); }
+}
+function veegWeg(v) {
+  vuil.splice(vuil.indexOf(v),1); const t = v.userData.tand; t.remove(v); if (v.userData.beest) { toon(700,0,.25,'square',.08,200); } else tikGeluid(); if (soort !== 'spel') return; toonStand();
+  if (!vuil.some(o => o.userData.tand === t)) { glans(t); toon(1300,0,.12,'sine',.12); }
+  if (!vuil.length && bezig) { bezig = false; const r = ronde; [...kaken.boven.userData.tanden,...kaken.onder.userData.tanden].forEach((t,i) => setTimeout(() => { if (r === ronde) glans(t); },i*45)); setTimeout(() => { if (r === ronde) feest('✨','Wat een schone tanden!','Poets elke dag twee keer, twee minuten lang.',[['Nog een keer',kiesEten],['Echt poetsen',() => echtPoetsen('klok')],['Stoppen',naarStart]]); },1500); }
+}
+const v0 = $('drie3'); v0.addEventListener('pointerdown', e => { if (soort !== 'spel' || !bezig) return; try { v0.setPointerCapture(e.pointerId); } catch {} sleept = true; laatst = null; borstelNaar(e); });
+v0.addEventListener('pointermove', e => { if (soort === 'spel' && bezig && (sleept || e.pointerType === 'mouse')) borstelNaar(e); }); for (const n of ['pointerup','pointercancel']) v0.addEventListener(n, () => sleept = false);
+
+// ---- Echt poetsen: twee minuten, zes stukken ----
+let tijd = 0, zone = -1, pauze = false, stroom = null, slot = null, beweeg = 0, stil2 = 0, hand = null, plak = [];
+async function echtPoetsen(w) {
+  ronde++; const r = ronde; soort = w; stopCamera(); toonScherm('spel'); $('spel').className = `scherm ${w === 'camera' ? 'cam' : ''}`; if (!T) return; leeg(); T.scene.background = new THREE.Color(w === 'camera' ? '#d7f1f7' : '#a9dff0');
+  kaken.onder = maakKaak(false); kaken.boven = maakKaak(true); wereld.add(kaken.onder,kaken.boven); for (const [k,o] of ZONES) kaken[k].userData.tanden.forEach(t => { for (let i = 0; i < 2; i++) maakVlek(t,o,kies1(['#e8cf6a','#d9bd55','#efdc8c']),false,1.1); });
+  maakPlan(); tijd = 0; zone = -1; pauze = true; bezig = false; $('balk6').className = elek() ? 'vier' : ''; $('balk6').innerHTML = '<i></i>'.repeat(elek() ? 4 : 6); $('teller').textContent = klok(DUUR); toonZone(0);
+  if (w === 'camera') { $('stapTitel').textContent = 'Camera aan het starten…'; $('stapTip').textContent = 'De beelden blijven op dit apparaat. Er wordt niets opgeslagen.'; $('knoppen').innerHTML = ''; const ok = await startCamera(); if (r !== ronde) return stopCamera(); if (!ok) return geenCamera(); }
+  $('stapTitel').textContent = 'Pak je tandenborstel'; $('stapTip').textContent = w === 'camera' ? 'Zet het apparaat rechtop en houd je mond in het rondje.' : elek() ? 'Doe tandpasta op de borstel. Zet hem pas aan in je mond.' : 'Doe een beetje tandpasta op je borstel. Klaar?'; uitleg(w === 'camera' ? 'De beelden blijven op dit apparaat.' : 'Poets mee met de borstel op het scherm.');
+  zeg('Pak je tandenborstel. Klaar? Druk op start.'); $('knoppen').innerHTML = '<button class="groot" id="gaan">Start</button>'; $('gaan').onclick = () => { bezig = true; pauze = false; zetZone(0); pauzeKnop(); waakLicht(); };
+}
+function pauzeKnop() { $('knoppen').innerHTML = `<button class="groot" id="pz">${pauze ? 'Verder' : 'Pauze'}</button>`; $('pz').onclick = () => { pauze = !pauze; pauzeKnop(); }; }
+async function waakLicht() { try { slot = await navigator.wakeLock?.request('screen'); } catch {} } // scherm blijft aan
+const klok = s => `${Math.floor(s/60)}:${String(Math.ceil(s)%60).padStart(2,'0')}`;
+function toonZone(n) { // draai de kaak zo dat je het juiste stuk ziet
+  const {k,o} = plan[n], g = kaken[k], op = k === 'onder' ? 1 : -1; kaken.onder.visible = k === 'onder'; kaken.boven.visible = k === 'boven'; const van = g.rotation.clone(), naar = o === 'buiten' ? [op*.22,0] : o === 'binnen' ? [op*.62,Math.PI] : [op*1.05,0];
+  T.tween(.8,x => g.rotation.set(van.x+(naar[0]-van.x)*x,van.y+(naar[1]-van.y)*x,0),null,'inuit'); g.position.set(0,op*-.35,o === 'binnen' ? -1.2 : .9); Object.assign(T,{breed:7.6,hoog:4.6}); T.kijk.set(0,0,0); T.pas();
+}
+function zetZone(n) {
+  zone = n; const {titel,tip,eerst,o} = plan[n], nieuw = !elek() || eerst; toonZone(n); $('stapTitel').textContent = titel; $('stapTip').textContent = tip;
+  zeg(!elek() || n < 3 ? `${titel}. ${tip}` : eerst ? `${titel}.` : `Nu ${ELEKTRISCH[o][0]}.`); // elektrisch wisselt vaak, dus na het eerste kwart kort
+  if (nieuw) goedGeluid(); else tikGeluid(); if (soort === 'camera' && nieuw) maakPlak();
+}
+const N = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), HAAR = new THREE.Vector3(0,0,-1); let tikT = 0;
+function poetsStap(t, dt) {
+  if (!bezig || pauze) return; tijd += dt; if (tijd >= DUUR) return klaarMetPoetsen(); const z = plan.findLastIndex(p => tijd >= p.van); if (z !== zone) zetZone(z);
+  $('teller').textContent = klok(DUUR-tijd); const {k,o,rij,van,duur} = plan[z], f = (tijd-van)/duur, vak = DUUR/$('balk6').children.length; [...$('balk6').children].forEach((e,i) => e.style.setProperty('--v',Math.max(0,Math.min(1,tijd/vak-i))*100+'%'));
+  const kaak = kaken[k], tanden = rij.map(n => kaak.userData.tanden[n]), w = Math.min(rij.length-.01,f*rij.length), i = Math.floor(w), a = tanden[i], b = tanden[Math.min(rij.length-1,i+1)], m = Math.max(0,(w-i-.75)/.25), u = a.userData;
+  const lok = t2 => new THREE.Vector3(0,o === 'boven' ? t2.userData.h : t2.userData.h*.5,o === 'buiten' ? t2.userData.d : o === 'binnen' ? -t2.userData.d : 0); P.copy(a.localToWorld(lok(a))).lerp(b.localToWorld(lok(b)),m);
+  N.set(0,o === 'boven' ? 1 : 0,o === 'buiten' ? 1 : o === 'binnen' ? -1 : 0).applyQuaternion(a.getWorldQuaternion(Q)).normalize(); borstel.quaternion.setFromUnitVectors(HAAR,N.clone().negate()); if (o === 'boven') borstel.rotateZ(.5); else borstel.rotateZ(k === 'onder' ? -.35 : .35+Math.PI*0);
+  const s = t*9; borstel.position.copy(P).addScaledVector(N,.25);
+  if (elek()) borstel.userData.kop.rotation.z = Math.sin(t*38)*.7; // stilhouden, de kop draait zelf
+  else { borstel.position.x += o === 'boven' ? Math.sin(s)*.26 : Math.cos(s)*.13; if (o !== 'boven') borstel.position.y += Math.sin(s)*.13; }
+  borstel.scale.setScalar(.85);
+  tikT += dt; if (tikT > .28) { tikT = 0; bubbel(borstel.position,1); if (elek()) toon(190,0,.26,'triangle',.03,185); else schrob(); }
+  for (const v of [...vuil]) if (v.userData.opp === o && tanden.includes(v.userData.tand)) { const n = tanden.indexOf(v.userData.tand); if (n < i) veegWeg(v); else if (n === i) v.scale.setScalar(Math.max(.05,1-(w-i))); }
+  deuntje(t);
+}
+let noot = -1; const DEUN = [523,659,784,659,587,698,880,698,523,659,784,1047,784,659,587,0]; function deuntje(t) { const n = Math.floor(tijd/.42); if (n !== noot) { noot = n; const f = DEUN[n%16]; if (f) toon(f/2*(Math.floor(n/16)%2 ? 1.122 : 1),0,.3,'sine',.06); } }
+function klaarMetPoetsen() {
+  bezig = false; stopCamera(); const n = lees('poetsbeurten',0)+1; bewaar('poetsbeurten',n); toonBeurten(); slot?.release?.(); slot = null; const r = ronde;
+  setTimeout(() => { if (r === ronde) feest('🦷','Superschone tanden!','Spuug uit, maar spoel niet na. Laat een grote nog even napoetsen.',[['Klaar',naarStart]]); },600);
+}
+const toonBeurten = () => { const n = lees('poetsbeurten',0); $('beurten').textContent = n ? `${'⭐'.repeat(Math.min(n%10 || 10,10))} ${n} keer gepoetst` : ''; };
+
+// ---- Camera: spiegel met tandplak. Volgt beweging bij je mond, zonder iets op te slaan ----
+const film = $('film'), laag = $('laag'), lg = laag.getContext('2d'), klein = document.createElement('canvas'); klein.width = 64; klein.height = 48; const kg = klein.getContext('2d',{willReadFrequently:true}); let vorigBeeld = null, meetT = 0;
+async function startCamera() {
+  try { const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false}); stroom = s; film.srcObject = s; film.hidden = laag.hidden = false; await film.play().catch(() => {}); return true; } catch { return false; }
+}
+function stopCamera() { stroom?.getTracks().forEach(t => t.stop()); stroom = null; film.srcObject = null; film.hidden = laag.hidden = true; vorigBeeld = null; hand = null; plak = []; }
+function geenCamera() { $('spel').className = 'scherm'; T.scene.background = new THREE.Color('#a9dff0'); $('stapTitel').textContent = 'De camera kan hier niet aan'; $('stapTip').textContent = 'Geef toestemming voor de camera, of open het spel op je eigen website. Zonder camera kan ook!'; $('knoppen').innerHTML = '<button class="groot" id="zonder">Zonder camera</button>'; $('zonder').onclick = () => echtPoetsen('klok'); uitleg('Poetsen lukt ook zonder camera.'); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && bezig && soort !== 'spel') { pauze = true; pauzeKnop(); } });
+const mond = () => { const w = laag.width, h = laag.height, m = Math.min(w,h); return {x:w*.5, y:h*.5, a:m*.24, b:m*.13}; };
+function maakPlak() { plak = Array.from({length:14},(_,i) => { const h = i/14*Math.PI*2+Math.random()*.3, r = .35+Math.random()*.5; return {x:Math.cos(h)*r, y:Math.sin(h)*r, g:.7+Math.random()*.6, l:1, d:Math.random()*6}; }); }
+function meet() { // waar beweegt er iets bij de mond? (verschil tussen twee kleine beeldjes)
+  const vw = film.videoWidth, vh = film.videoHeight; if (!vw) return; const W = laag.width, H = laag.height, s = Math.max(W/vw,H/vh), bw = W/s, bh = H/s;
+  kg.save(); kg.translate(64,0); kg.scale(-1,1); kg.drawImage(film,(vw-bw)/2,(vh-bh)/2,bw,bh,0,0,64,48); kg.restore(); const d = kg.getImageData(0,0,64,48).data, nu = new Uint8Array(64*48); for (let i = 0; i < nu.length; i++) nu[i] = (d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;
+  if (vorigBeeld) { const m = mond(); let som = 0, sx = 0, sy = 0, n = 0; for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) { const px = (x+.5)/64*W, py = (y+.5)/48*H; if (((px-m.x)/(m.a*1.5))**2+((py-m.y)/(m.b*1.9))**2 > 1) continue; n++; const v = Math.abs(nu[y*64+x]-vorigBeeld[y*64+x]); if (v > 14) { som += v; sx += px*v; sy += py*v; } }
+    beweeg = beweeg*.7+som/Math.max(1,n)*.3; if (som > n*.8) { const p = {x:sx/som,y:sy/som}; hand = hand ? {x:hand.x*.6+p.x*.4,y:hand.y*.6+p.y*.4} : p; } } vorigBeeld = nu;
+}
+function spiegel(t, dt) {
+  const w = laag.clientWidth, h = laag.clientHeight; if (laag.width !== w || laag.height !== h) { laag.width = w; laag.height = h; } meetT += dt; if (meetT > .1) { meetT = 0; meet(); }
+  const m = mond(), goed = beweeg > (elek() ? .25 : 1.2); lg.clearRect(0,0,w,h); lg.strokeStyle = goed ? '#5fe0b0' : '#fff'; lg.lineWidth = 5; lg.setLineDash([12,10]); lg.lineDashOffset = -t*20; lg.beginPath(); lg.ellipse(m.x,m.y,m.a*1.15,m.b*1.3,0,0,7); lg.stroke(); lg.setLineDash([]);
+  if (bezig && !pauze) { const per = DUUR/(elek() ? 4 : 6), f = (tijd%per)/per; // plak verdwijnt met de tijd, en sneller waar je borstel beweegt
+    plak.forEach((p,i) => { const dicht = hand && goed && Math.hypot(m.x+p.x*m.a-hand.x,m.y+p.y*m.b-hand.y) < m.a*.45; p.l = Math.min(p.l,Math.max(0,(1-f)*plak.length-i+.999)); if (dicht) p.l -= dt*(elek() ? .08 : .22); });
+    stil2 = goed ? 0 : stil2+dt; if (stil2 > (elek() ? 20 : 7)) { stil2 = 0; const z = elek() ? 'Poets je nog? Schuif naar de volgende tand.' : 'Poets je nog? Maak kleine rondjes.'; zeg(z); uitleg(z); } else if (goed) uitleg('Goed zo! Ga zo door.');
+    if (goed && hand && Math.random() < .5) bellen.push({x:hand.x+(Math.random()-.5)*50,y:hand.y+(Math.random()-.5)*36,r:4+Math.random()*10,t:0}); }
+  for (const p of plak) { if (p.l <= 0) continue; const x = m.x+p.x*m.a+Math.sin(t*2+p.d)*2, y = m.y+p.y*m.b+Math.cos(t*2.3+p.d)*2, r = m.b*.24*p.g*Math.min(1,p.l); lg.fillStyle = '#d9c04ae6'; lg.beginPath(); lg.arc(x,y,r,0,7); lg.arc(x+r*.8,y+r*.3,r*.6,0,7); lg.arc(x-r*.7,y+r*.4,r*.55,0,7); lg.fill(); lg.fillStyle = '#2b2413'; lg.beginPath(); lg.arc(x-r*.3,y-r*.1,r*.14,0,7); lg.arc(x+r*.3,y-r*.1,r*.14,0,7); lg.fill(); }
+  bellen = bellen.filter(b => { b.t += dt; b.y -= dt*30; lg.fillStyle = `rgba(255,255,255,${.85*(1-b.t)})`; lg.beginPath(); lg.arc(b.x,b.y,b.r,0,7); lg.fill(); return b.t < 1; });
+}
+let bellen = [];
+let echtT = 0;
+if (T) T.elke = (t,dt) => { schuimStap(dt); const nu = performance.now(); dt = Math.min(1,(nu-echtT)/1000); echtT = nu; // echte seconden, ook op een traag apparaat
+  if (soort !== 'spel') poetsStap(t,dt); else for (const v of vuil) if (v.userData.beest) v.userData.beest.rotation.z = Math.sin(t*5+v.id)*.25; if (soort === 'camera' && stroom) spiegel(t,dt); };
+
+function toonScherm(s) { for (const n of ['start','eten','spel']) $(n).hidden = n !== s; if (s === 'spel') T?.pas(); }
+function naarStart() { ronde++; bezig = false; stopCamera(); slot?.release?.(); slot = null; window.speechSynthesis?.cancel(); toonScherm('start'); toonBeurten(); }
+const toonBorstel = () => document.querySelectorAll('[data-borstel]').forEach(b => b.setAttribute('aria-pressed',b.dataset.borstel === borstelSoort));
+document.querySelectorAll('[data-borstel]').forEach(b => b.onclick = () => { borstelSoort = b.dataset.borstel; bewaar('poets-borstel',borstelSoort); tikGeluid(); toonBorstel(); zeg(elek() ? 'Elektrische borstel' : 'Gewone borstel'); }); toonBorstel();
+$('naarEten').onclick = kiesEten; $('poetsNu').onclick = poetsSpel; $('terug').onclick = $('terugEten').onclick = naarStart; document.querySelectorAll('[data-poets]').forEach(k => k.onclick = () => echtPoetsen(k.dataset.poets)); toonBeurten();
+</script>
+</body>
+</html>

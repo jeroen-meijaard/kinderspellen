@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Helikoptermissie</title>
+<meta name="claude:search" content="Topografiespel met een helikopter voor kinderen rond 6 jaar. Vlieg van bovenaf over de kaart van Nederland of Europa, zoek de stad van de missie en land er om iets te bezorgen. Blauwe zee, gekleurde kaart en een rode helikopter.">
+<meta name="theme-color" content="#2b78b5">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<style>
+:root{--grond:#2b6ca3}
+.keuze b{font-size:30px}
+#spel{padding:0;overflow:hidden}
+#lucht{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+#boven{position:absolute;left:0;right:0;top:0;padding:max(12px,env(safe-area-inset-top)) 12px 0;pointer-events:none;display:grid;gap:10px;justify-items:center}
+#boven .balk{width:100%;pointer-events:none}#boven .rond{pointer-events:auto;background:#12375aa8}
+#teller{font-size:22px;text-shadow:0 2px 4px #0006}
+#missie{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--creme);color:var(--inkt);border-radius:22px;padding:10px 18px;font-size:clamp(18px,4.6vmin,26px);line-height:1.2;box-shadow:0 5px 0 #0003;max-width:620px;text-align:left}
+#missie b{font-size:1.9em;line-height:1}
+#land{position:absolute;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 48px);transform:translateX(-50%);min-width:150px;background:var(--munt);z-index:2}
+#mini{position:absolute;right:12px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px);width:84px;border-radius:12px;background:#1d5180cc;pointer-events:none}
+@media (orientation:landscape) and (max-height:480px){#boven{grid-template-columns:1fr}#missie{position:absolute;top:12px;left:84px;right:210px;justify-self:center;font-size:17px;padding:6px 14px;margin:auto;width:fit-content}#teller{display:none}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Helikoptermissie</h1>
+  <div class="keuzes">
+    <button class="keuze" data-kaart="nl" data-hulp="pijl">Volg de pijl <b aria-hidden="true">🧭</b></button>
+    <button class="keuze" data-kaart="nl" data-hulp="namen">Zoek de stad <b aria-hidden="true">🏙️</b></button>
+    <button class="keuze" data-kaart="nl" data-hulp="geen">Zonder namen <b aria-hidden="true">🏆</b></button>
+    <button class="keuze" data-kaart="eu" data-hulp="namen">Heel Europa <b aria-hidden="true">🌍</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <canvas id="lucht" aria-label="Kaart met helikopter. Houd je vinger op de plek waar je heen wilt vliegen."></canvas>
+  <canvas id="mini" aria-hidden="true"></canvas>
+  <div id="boven">
+    <div class="balk">
+      <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+      <span id="teller"></span>
+      <div><button class="rond" id="hulp" aria-label="Laat de pijl zien" data-icoon="hulp"></button>
+      <button class="rond" id="lees" aria-label="Lees de missie voor" data-icoon="lees"></button>
+      <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+    </div>
+    <div id="missie" aria-live="polite"><b></b><span></span></div>
+  </div>
+  <button class="groot" id="land" hidden>Landen</button>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/kaart.js"></script>
+<script src="../samen/kaart-nl.js"></script>
+<script src="../samen/kaart-europa.js"></script>
+<script>
+// ---- Makkelijk aan te passen: [stad, lengtegraad, breedtegraad, lading, missie, bedankje] ----
+const MISSIES = {
+  nl: [
+    ['Amsterdam',4.90,52.37,'🎻','Breng de viool naar het orkest in Amsterdam.','Het concert kan beginnen!'],
+    ['Rotterdam',4.48,51.92,'🔧','In Rotterdam is een schip kapot. Breng gereedschap.','Het schip vaart weer!'],
+    ['Utrecht',5.12,52.09,'💊','Breng medicijnen naar het ziekenhuis in Utrecht.','De dokter is blij met je hulp!'],
+    ['Den Haag',4.31,52.07,'📜','Breng een belangrijke brief naar Den Haag.','Daar werken de ministers.'],
+    ['Groningen',6.57,53.22,'🎂','In Groningen is iemand jarig! Breng de taart.','Hieperdepiep hoera!'],
+    ['Leeuwarden',5.80,53.20,'⛸️','Er ligt ijs in Leeuwarden. Breng de schaatsen.','Iedereen kan schaatsen!'],
+    ['Assen',6.56,52.99,'🏍️','Breng de motor naar de race in Assen.','Vroem! De race kan beginnen.'],
+    ['Zwolle',6.09,52.51,'📚','Breng nieuwe boeken naar de school in Zwolle.','De kinderen gaan meteen lezen!'],
+    ['Enschede',6.89,52.22,'🎈','Breng ballonnen naar het feest in Enschede.','Wat een vrolijk feest!'],
+    ['Lelystad',5.47,52.50,'🧭','Breng een kompas naar het oude schip in Lelystad.','Nu verdwaalt de kapitein niet.'],
+    ['Arnhem',5.91,51.99,'🥕','Breng wortels naar de dierentuin in Arnhem.','De dieren smullen ervan!'],
+    ['Haarlem',4.64,52.38,'🌷','Breng tulpen naar de markt in Haarlem.','Wat ruikt dat lekker!'],
+    ['Middelburg',3.61,51.50,'🛟','Breng zwembanden naar Middelburg.','Nu kan iedereen veilig zwemmen.'],
+    ['Den Bosch',5.30,51.69,'🍫','Breng chocola naar de bakker in Den Bosch.','Daar maakt hij grote bollen van!'],
+    ['Eindhoven',5.47,51.44,'⚽','De bal is kwijt in Eindhoven! Breng een nieuwe.','De wedstrijd gaat door!'],
+    ['Maastricht',5.70,50.86,'🎺','Breng de trompet naar het carnaval in Maastricht.','Tetterdetet!']
+  ],
+  eu: [
+    ['Amsterdam',4.90,52.37,'🚲','Breng de fiets naar Amsterdam, in Nederland.','Daar fietst bijna iedereen!'],
+    ['Parijs',2.35,48.86,'🎨','Breng verf naar de Eiffeltoren in Parijs, in Frankrijk.','De toren wordt weer mooi!'],
+    ['Londen',-0.10,51.55,'☂️','Het regent in Londen, in Engeland. Breng de paraplu.','Nu blijft iedereen droog!'],
+    ['Brussel',4.35,50.85,'🥔','Breng aardappels naar Brussel, in België.','Daar bakken ze friet van!'],
+    ['Berlijn',13.40,52.52,'🎈','Breng ballonnen naar Berlijn, in Duitsland.','Het feest kan beginnen!'],
+    ['Rome',12.60,41.95,'🍅','Breng tomaten naar de pizzabakker in Rome, in Italië.','Mmm, pizza!'],
+    ['Madrid',-3.70,40.42,'⚽','Breng de bal naar Madrid, in Spanje.','Goal!'],
+    ['Lissabon',-9.05,38.75,'🐟','Breng vis naar Lissabon, in Portugal.','De kok gaat meteen koken!'],
+    ['Athene',23.65,38.05,'🏺','Breng de oude vaas naar het museum in Athene, in Griekenland.','De vaas is weer thuis!'],
+    ['Oslo',10.80,59.95,'🎿','Er ligt sneeuw in Oslo, in Noorwegen. Breng de ski’s.','Roetsj, de berg af!'],
+    ['Stockholm',17.90,59.35,'🧣','Het is koud in Stockholm, in Zweden. Breng een sjaal.','Lekker warm!'],
+    ['Kopenhagen',12.40,55.70,'🧱','Breng bouwstenen naar Kopenhagen, in Denemarken.','Daar bouwen ze iets moois van!'],
+    ['Warschau',21.00,52.23,'📚','Breng boeken naar Warschau, in Polen.','De kinderen gaan meteen lezen!'],
+    ['Wenen',16.30,48.25,'🎻','Breng de viool naar het orkest in Wenen, in Oostenrijk.','Wat een mooie muziek!'],
+    ['Reykjavik',-21.70,64.15,'🔦','Het is donker in Reykjavik, in IJsland. Breng een lamp.','Nu is er weer licht!']
+  ]
+};
+const PER_RONDE = 5, SNELHEID = 60, BLIK = {nl:210, eu:250}; // BLIK: hoeveel kaart je ziet
+// ----------------------------------------------------------------------------------------------
+const doek = $('lucht'), g = doek.getContext('2d'), mini = $('mini'), KAARTEN = {nl:NEDERLAND, eu:EUROPA};
+for (const k of Object.values(KAARTEN)) { k.p = new Path2D(k.achterD); for (const o of k.gebieden) o.p = new Path2D(o.d); }
+const ZACHT = ['#a8d18d','#c5dc8f','#b8d9a0','#d8dc9a','#9fcb95'];
+
+let kaart, soort, hulp, steden, rij, doel, h, aantal, bezig = true, vinger = null, dichtbij = null, pijlTot = 0, landing = 0, ronde = 0, laatste = 0, beeld, B = 1, H = 1;
+const toets = {};
+
+function begin(k, w) {
+  ronde++; soort = k; hulp = w; kaart = KAARTEN[k];
+  steden = MISSIES[k].map(([naam,l,b,lading,tekst,dank]) => ({naam, lading, tekst, dank, xy:kaart.punt([l,b])}));
+  const s = steden.find(s => s.naam === (k === 'nl' ? 'Utrecht' : 'Amsterdam')); // hier begin je
+  h = {x:s.xy[0], y:s.xy[1], vx:0, vy:0, hoek:0};
+  rij = hussel(steden.filter(o => o !== s)).slice(0,PER_RONDE); aantal = 0;
+  $('start').hidden = true; $('spel').hidden = false; pasMaat(); tekenMini();
+  volgende(); laatste = performance.now(); cancelAnimationFrame(beeld); beeld = requestAnimationFrame(tik);
+}
+function volgende() {
+  if (!rij.length) { bezig = true; return feest('🚁', 'Alle missies gelukt!', 'Je bent een echte piloot.', [['Nog een keer', () => begin(soort,hulp)], ['Stoppen', naarStart]]); }
+  doel = rij.shift(); aantal++; bezig = false; pijlTot = 0;
+  $('teller').textContent = `${aantal} / ${PER_RONDE}`; zet(doel.lading, doel.tekst); zeg(doel.tekst);
+}
+function zet(plaatje, tekst) { $('missie').children[0].textContent = plaatje; $('missie').children[1].textContent = tekst; }
+function naarStart() { ronde++; bezig = true; vinger = null; cancelAnimationFrame(beeld); motor(0); window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+
+function richting() { // naar het doel, in woorden
+  const dx = doel.xy[0]-h.x, dy = doel.xy[1]-h.y, a = Math.abs(dx), b = Math.abs(dy);
+  return [b > a*.4 ? (dy < 0 ? 'omhoog' : 'omlaag') : '', a > b*.4 ? (dx < 0 ? 'naar links' : 'naar rechts') : ''].filter(Boolean).join(' en ');
+}
+$('land').onclick = () => {
+  if (bezig || !dichtbij) return;
+  h.vx = h.vy = 0; vinger = null;
+  if (dichtbij !== doel) { foutGeluid(); const t = `Dit is ${dichtbij.naam}. Vlieg ${richting()}.`; zet('🧭', t); zeg(t); pijlTot = performance.now()+5000; const r = ronde, d = doel; setTimeout(() => { if (r === ronde && d === doel && !bezig) zet(doel.lading, doel.tekst); }, 5000); return; }
+  bezig = true; landing = performance.now(); goedGeluid(); zet('👍', doel.dank); const r = ronde;
+  setTimeout(() => { if (r === ronde) zeg(doel.dank); }, 400);
+  setTimeout(() => { if (r === ronde) { landing = 0; volgende(); } }, 3600);
+};
+$('hulp').onclick = () => { pijlTot = performance.now()+5000; };
+$('lees').onclick = () => { if (!bezig) zeg(doel.tekst); };
+
+// ---- Rotorgeluid ----
+let rotor;
+function motor(v) {
+  if (!geluid || !ctx || ctx.state !== 'running') { v = 0; if (!rotor) return; }
+  if (!rotor) try {
+    const n = ctx.sampleRate, b = ctx.createBuffer(1,n,n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random()*2-1;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), hak = ctx.createGain(), uit = ctx.createGain(), lfo = ctx.createOscillator(), diep = ctx.createGain();
+    s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 420; hak.gain.value = .5; diep.gain.value = .5; lfo.frequency.value = 12; uit.gain.value = 0;
+    lfo.connect(diep).connect(hak.gain); s.connect(f).connect(hak).connect(uit).connect(ctx.destination); s.start(); lfo.start(); rotor = {uit,lfo};
+  } catch { return; }
+  rotor.uit.gain.setTargetAtTime(v ? .1+.16*v : 0, ctx.currentTime, .15); rotor.lfo.frequency.setTargetAtTime(11+5*v, ctx.currentTime, .2);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) motor(0); });
+
+// ---- Besturen: houd je vinger waar je heen wilt ----
+doek.addEventListener('pointerdown', e => { doek.setPointerCapture(e.pointerId); vinger = [e.offsetX,e.offsetY]; });
+doek.addEventListener('pointermove', e => { if (vinger) vinger = [e.offsetX,e.offsetY]; });
+for (const n of ['pointerup','pointercancel']) doek.addEventListener(n, () => vinger = null);
+document.addEventListener('keydown', e => { if (!$('spel').hidden && e.key.startsWith('Arrow')) { toets[e.key] = true; e.preventDefault(); } });
+document.addEventListener('keyup', e => delete toets[e.key]);
+window.addEventListener('blur', () => { for (const k in toets) delete toets[k]; vinger = null; });
+
+function pasMaat() {
+  const d = Math.min(window.devicePixelRatio || 1, 2); B = doek.clientWidth; H = doek.clientHeight; if (!B) return;
+  doek.width = B*d; doek.height = H*d; doek.d = d;
+}
+new ResizeObserver(pasMaat).observe(doek);
+
+function tik(nu) {
+  beeld = requestAnimationFrame(tik);
+  const dt = Math.min((nu-laatste)/1000,.05); laatste = nu;
+  let dx = (toets.ArrowRight?1:0)-(toets.ArrowLeft?1:0), dy = (toets.ArrowDown?1:0)-(toets.ArrowUp?1:0), kracht = dx||dy ? 1 : 0;
+  if (vinger) { dx = vinger[0]-B/2; dy = vinger[1]-H/2; kracht = Math.min(1, Math.max(0, Math.hypot(dx,dy)-12)/90); }
+  const l = Math.hypot(dx,dy) || 1; if (bezig) kracht = 0;
+  const mee = 1-Math.exp(-dt*3.5);
+  h.vx += (dx/l*kracht*SNELHEID-h.vx)*mee; h.vy += (dy/l*kracht*SNELHEID-h.vy)*mee;
+  h.x = Math.max(0, Math.min(kaart.vak[0], h.x+h.vx*dt)); h.y = Math.max(0, Math.min(kaart.vak[1], h.y+h.vy*dt));
+  if (kracht) { const wil = Math.atan2(dx,-dy); h.hoek += Math.atan2(Math.sin(wil-h.hoek), Math.cos(wil-h.hoek))*(1-Math.exp(-dt*7)); }
+  const s = steden.reduce((a,b) => Math.hypot(a.xy[0]-h.x,a.xy[1]-h.y) < Math.hypot(b.xy[0]-h.x,b.xy[1]-h.y) ? a : b);
+  dichtbij = Math.hypot(s.xy[0]-h.x,s.xy[1]-h.y) < 13 ? s : null;
+  $('land').hidden = bezig || !dichtbij;
+  uitleg(dichtbij && !bezig ? 'Is dit de goede stad? Tik op Landen.' : 'Houd je vinger waar je heen wilt vliegen.');
+  motor(document.querySelector('.klaar') ? 0 : Math.max(.15, Math.hypot(h.vx,h.vy)/SNELHEID));
+  teken(nu); tekenPlek();
+}
+
+function teken(nu) {
+  const z = Math.min(B,H*1.1)/BLIK[soort], d = doek.d;
+  g.setTransform(d,0,0,d,0,0); g.fillStyle = '#3f93cf'; g.fillRect(0,0,B,H);
+  g.translate(B/2,H/2); g.scale(z,z); g.translate(-h.x,-h.y);
+  // golfjes, zodat je ook boven zee ziet dat je vliegt
+  g.strokeStyle = '#ffffff40'; g.lineWidth = 1; g.lineCap = 'round'; g.beginPath();
+  const w = B/z/2, v = H/z/2, st = 26;
+  for (let y = Math.floor((h.y-v)/st)*st; y < h.y+v+st; y += st) for (let x = Math.floor((h.x-w)/st)*st; x < h.x+w+st; x += st) { const o = Math.round(y/st)%2 ? 13 : 0; g.moveTo(x+o,y); g.quadraticCurveTo(x+o+2.5,y-2.5,x+o+5,y); g.quadraticCurveTo(x+o+7.5,y-2.5,x+o+10,y); }
+  g.stroke(); g.lineJoin = 'round';
+  g.fillStyle = '#c9cdb4'; g.fill(kaart.p);
+  kaart.gebieden.forEach((o,i) => { g.fillStyle = ZACHT[i%5]; g.fill(o.p); });
+  g.strokeStyle = '#fff'; g.lineWidth = 1.3; for (const o of kaart.gebieden) g.stroke(o.p);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const font = f => `700 ${f}px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif`;
+  g.fillStyle = '#2d5a3a88'; g.font = font(11);
+  for (const o of kaart.gebieden) if (o.tekst) { const [x,y] = kaart.punt(o.tekst); if (steden.some(s => Math.abs(s.xy[0]-x) < 45 && Math.abs(s.xy[1]+8-y) < 17)) continue; o.label.split('|').forEach((t,i) => g.fillText(t,x,y+i*11)); }
+  const wijst = hulp === 'pijl' || nu < pijlTot;
+  for (const s of steden) {
+    const [x,y] = s.xy, is = s === doel && wijst;
+    if (is && !bezig) { g.strokeStyle = '#d93f3c'; g.lineWidth = 1.5; g.beginPath(); g.arc(x,y,7+3*Math.sin(nu/200),0,7); g.stroke(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x,y,4.5,0,7); g.fill(); g.fillStyle = '#d93f3c'; g.beginPath(); g.arc(x,y,3,0,7); g.fill();
+    if (hulp !== 'geen' || is) { g.font = font(9.5); g.lineWidth = 3; g.strokeStyle = '#fffd'; const ty = s.naam === 'Haarlem' ? y-11 : y+12; g.strokeText(s.naam,x,ty); g.fillStyle = '#1b2350'; g.fillText(s.naam,x,ty); }
+  }
+  // De helikopter hangt altijd in het midden.
+  g.setTransform(d,0,0,d,0,0); g.translate(B/2,H/2);
+  const t = landing ? Math.min(1,(nu-landing)/900) : 0, hoog = 1-t*(nu-landing > 2700 ? Math.max(0,1-(nu-landing-2700)/800) : 1), m = Math.min(B,H)/420*(.8+.2*hoog);
+  if (!bezig && wijst) {
+    const a = Math.atan2(doel.xy[1]-h.y,doel.xy[0]-h.x);
+    if (Math.hypot(doel.xy[0]-h.x,doel.xy[1]-h.y) > 22) { g.save(); g.rotate(a); g.translate(78*m+4*Math.sin(nu/180),0); g.scale(m,m); g.fillStyle = '#ffc83d'; g.strokeStyle = '#1b2350'; g.lineWidth = 3; g.beginPath(); g.moveTo(26,0); g.lineTo(0,-18); g.lineTo(5,0); g.lineTo(0,18); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+  }
+  g.save(); g.translate(14*hoog*m,20*hoog*m); g.scale(m,m); g.rotate(h.hoek); g.globalAlpha = .22; heli(nu,true); g.restore();
+  g.save(); g.scale(m,m); g.rotate(h.hoek); heli(nu,false); g.restore();
+  if (landing) { const u = Math.min(1,Math.max(0,(nu-landing-500)/700)); if (u) { g.font = `${54*m}px system-ui`; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillText(doel.lading, 62*m*u, -26*m*Math.sin(u*Math.PI)); } }
+}
+function heli(nu, schaduw) { // van bovenaf, neus omhoog
+  const k = c => g.fillStyle = schaduw ? '#000' : c, rond = (x,y,b,l,r) => { g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+b,y,x+b,y+l,r); g.arcTo(x+b,y+l,x,y+l,r); g.arcTo(x,y+l,x,y,r); g.arcTo(x,y,x+b,y,r); g.fill(); };
+  k('#7d2320'); rond(-18,-16,4,38,2); rond(14,-16,4,38,2);
+  k('#b92f2c'); rond(-3.5,14,7,42,3); rond(-11,48,22,6,3);
+  k('#e5484d'); g.beginPath(); g.ellipse(0,0,14,25,0,0,7); g.fill();
+  k('#bfe6f7'); g.beginPath(); g.ellipse(0,-11,9.5,10,0,0,7); g.fill();
+  if (!schaduw) { g.fillStyle = '#fff'; g.fillRect(-2,3,4,12); g.fillRect(-6,7,12,4); }
+  g.save(); g.rotate(nu/45); k('#2b3350'); if (!schaduw) g.globalAlpha = .75; rond(-42,-2,84,4,2); rond(-2,-42,4,84,2); g.restore();
+  if (!schaduw) { g.fillStyle = '#ffffff1c'; g.beginPath(); g.arc(0,0,42,0,7); g.fill(); g.fillStyle = '#2b3350'; g.beginPath(); g.arc(0,0,4,0,7); g.fill(); }
+}
+
+// ---- Klein kaartje rechtsonder ----
+let miniKaart;
+function tekenMini() {
+  const b = 168, l = Math.round(b*kaart.vak[1]/kaart.vak[0]); mini.width = b; mini.height = l;
+  miniKaart = document.createElement('canvas'); miniKaart.width = b; miniKaart.height = l;
+  const c = miniKaart.getContext('2d'); c.scale(b/kaart.vak[0],b/kaart.vak[0]); c.fillStyle = '#d9ecc6'; for (const o of kaart.gebieden) c.fill(o.p);
+}
+function tekenPlek() {
+  const c = mini.getContext('2d'), f = mini.width/kaart.vak[0]; c.clearRect(0,0,mini.width,mini.height); c.drawImage(miniKaart,0,0);
+  c.fillStyle = '#d93f3c'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(h.x*f,h.y*f,8,0,7); c.fill(); c.stroke();
+}
+
+document.querySelectorAll('[data-kaart]').forEach(k => k.onclick = () => begin(k.dataset.kaart, k.dataset.hulp));
+$('terug').onclick = naarStart;
+</script>
+</body>
+</html>

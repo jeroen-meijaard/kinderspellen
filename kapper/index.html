@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cavia kapper</title>
+<meta name="claude:search" content="Kapperspel in 3D voor jonge kinderen. Kies cavia Boefje of Liefje en geef een gek kapsel, een haarkleur of regenboog en versiering zoals een kroon, bril of strik; maak er een foto van. Lichte kapsalon met een grote ronde spiegel.">
+<meta name="theme-color" content="#3f8f97">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#3f8f97}
+#cavias{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,620px)}
+#cavias button{display:grid;justify-items:center;gap:6px;padding:18px 10px 20px;border-radius:30px;background:#c9ecec;color:var(--inkt);font-size:clamp(28px,7vmin,46px);box-shadow:0 7px 0 #0004}
+#cavias img{width:min(100%,36vh,240px);height:auto}
+#muur{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#muur img,#foto img{border:6px solid #fff;border-bottom-width:18px;border-radius:6px;box-shadow:0 5px 12px #0005;width:92px;background:#fff}
+#muur img:nth-child(odd){transform:rotate(-3deg)}#muur img:nth-child(even){transform:rotate(2.500deg)}
+#foto{position:fixed;inset:0;z-index:20;background:#0b1030b8;display:grid;place-content:center;justify-items:center;gap:20px}
+#foto img{width:min(74vw,52vh);border-width:12px;border-bottom-width:44px;animation:komt .4s cubic-bezier(.2,1.3,.5,1)}
+.regen{background:conic-gradient(#ff5d5d,#ffb13d,#ffe94d,#5fd87a,#57b7ff,#a878ff,#ff5d5d)}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Cavia kapper</h1>
+  <div id="cavias">
+    <button data-wie="boefje"><img src="../samen/cavia-boefje.svg" alt="">Boefje</button>
+    <button data-wie="liefje"><img src="../samen/cavia-liefje.svg" alt="">Liefje</button>
+  </div>
+  <div id="muur" aria-label="Je foto's"></div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div></div>
+  <div id="paneel"><div class="tabs"></div><div class="tegels"></div>
+    <div class="rijtje3"><button class="groot" id="verras">🎲 Verras me</button><button class="groot" id="maakFoto">📷 Foto</button></div></div>
+</main>
+<div id="foto" hidden><img alt="Foto van je cavia"><button class="groot">Mooi!</button></div>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const KLEUR = {bruin:'#7a4526', blond:'#f3cf6b', rood:'#e0512f', zwart:'#33292c', wit:'#fdf6ea', roze:'#ff7fb6', paars:'#9a66e0', blauw:'#3f9df0', groen:'#54c46a', regenboog:null};
+// ---------------------------------
+const T = toneel($('vak'), {lucht:'#bfe6e4', grond:'#9ec9c4', oog:[0,2.5,9], kijk:[0,1.75,0], breed:4.3, hoog:4.7});
+const HOOFD = [.8,.744,.8]; // straal van het hoofd: breed, hoog, diep
+let cavia, wie, haar, spul, keuze = {kapsel:'kuif', kleur:'roze', spul:new Set()}, tab = 'kapsel', draai = 0, wilDraai = 0, plaat = {};
+
+if (T) { // kapsalon met ronde spiegel
+  const s = T.scene; s.add(vorm(new THREE.PlaneGeometry(40,24),'#c9ebe8',[0,4,-4]), vorm(new THREE.PlaneGeometry(40,20).rotateX(-Math.PI/2),'#f2dcc2',[0,-.55,0]));
+  s.add(vorm(new THREE.CircleGeometry(2.35,64),mat('#e6f8fb',.25),[0,2.3,-3.8]), ring(2.4,.13,'#e9b44c',[0,2.3,-3.78]));
+  for (let i = 0; i < 12; i++) { const a = i/12*Math.PI*2; s.add(bol(.12,mat('#fff6d6',.4,{emissive:'#ffe9a8',emissiveIntensity:.8}),[Math.cos(a)*2.4,2.3+Math.sin(a)*2.4,-3.6])); }
+  s.add(cil(1.55,1.62,.3,'#e8637c',[0,-.17,0]), cil(1.62,1.62,.07,'#e9b44c',[0,-.33,0]), cil(.4,.8,.3,'#cfd6dd',[0,-.45,0]));
+  for (const [x,k] of [[-3,'#f2a04d'],[-3.6,'#7fb8e8'],[3,'#8bcf86'],[3.6,'#c79be8']]) s.add(cil(.2,.23,.75,k,[x,1.38,-3.3]), cil(.09,.09,.22,'#ffffff',[x,1.85,-3.3]));
+  for (const x of [-3.3,3.3]) s.add(blok(1.8,.14,.8,.06,'#d99a5f',[x,.93,-3.3]));
+}
+// Punt op het hoofd: t = hoek vanaf de kruin, f = rondom (0 is voor).
+function plek(t, f, uit = 1) { const x = Math.sin(t)*Math.sin(f), y = Math.cos(t), z = Math.sin(t)*Math.cos(f); return {p:new THREE.Vector3(x*HOOFD[0]*uit,y*HOOFD[1]*uit,z*HOOFD[2]*uit), n:new THREE.Vector3(x,y,z)}; }
+const OMHOOG = new THREE.Vector3(0,1,0), kleurOp = (naam, d) => { if (KLEUR[naam]) return mat(KLEUR[naam],.6); return mat('#'+new THREE.Color().setHSL(((d%1)+1)%1*.86,.85,.62).getHexString(),.6); };
+function lok(g, m, a, b, r0, r1, bocht = .2, n = 7) { // haarlok van a naar b, dunner naar het eind
+  const mid = a.clone().add(b).multiplyScalar(.5).add(new THREE.Vector3(0,bocht,0)), c = new THREE.QuadraticBezierCurve3(a,mid,b);
+  for (let i = 0; i <= n; i++) { const t = i/n, q = c.getPoint(t); g.add(bol(r0+(r1-r0)*t,m(t),[q.x,q.y,q.z])); }
+}
+const kap = (k, tot = 1.18) => { const m = vorm(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,tot),KLEUR[k] ? mat(KLEUR[k],.6,{side:THREE.DoubleSide}) : regenboogKap(),[0,.02,-.05],[HOOFD[0]*1.07,HOOFD[1]*1.1,HOOFD[2]*1.05]); m.rotation.x = -.3; return m; };
+let RK; function regenboogKap() { if (RK) return RK; const c = document.createElement('canvas'); c.width = 512; c.height = 4; const x = c.getContext('2d'), v = x.createLinearGradient(0,0,512,0); for (let i = 0; i <= 12; i++) v.addColorStop(i/12,`hsl(${i/12*720%360} 85% 62%)`); x.fillStyle = v; x.fillRect(0,0,512,4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return RK = new THREE.MeshStandardMaterial({map:t,roughness:.6,side:THREE.DoubleSide}); }
+const KAPSELS = {
+  kaal:['Geen',() => {}],
+  kuif:['Kuif',(g,k) => { g.add(kap(k,.95)); for (let i = -3; i <= 3; i++) { const a = plek(.62,i*.24,1.02).p, b = new THREE.Vector3(i*.17,1.42-Math.abs(i)*.06,-.12); lok(g,t => kleurOp(k,i/7+.5+t*.1),a.add(new THREE.Vector3(0,.02,.02)),b,.2,.13,.42); } }],
+  hanenkam:['Hanenkam',(g,k) => { for (let i = 0; i < 11; i++) { const h = -.95+i*.24, {p,n} = plek(Math.abs(h),h < 0 ? 0 : Math.PI,.98), l = .95-Math.abs(i-4.5)*.07, c = kegel(.2,l,kleurOp(k,i/11),[0,0,0]); c.quaternion.setFromUnitVectors(OMHOOG,n); c.position.copy(p).addScaledVector(n,l/2-.05); g.add(c); } }],
+  krullen:['Krullen',(g,k) => { let i = 0; for (const [t,n,r] of [[0,1,.34],[.42,6,.32],[.82,10,.31],[1.2,11,.29]]) for (let j = 0; j < n; j++) { const f = j/n*Math.PI*2+t*2; if (t > 1 && Math.cos(f) > .25) continue; const {p} = plek(t,f,1.22); g.add(bol(r+(i%3)*.025,kleurOp(k,i/28),[p.x,p.y+.04,p.z])); i++; } }],
+  staartjes:['Staartjes',(g,k) => { g.add(kap(k)); for (const x of [-1,1]) { const s = new THREE.Vector3(x*.72,.58,-.1); lok(g,t => kleurOp(k,t*.8),s,new THREE.Vector3(x*1.45,-.35,.02),.27,.12,.75,10); const e = ring(.17,.07,'#ffd23c',[x*.84,.68,-.1]); e.rotation.y = Math.PI/2; e.rotation.x = .3; g.add(e); } }],
+  lang:['Lang haar',(g,k) => { g.add(kap(k,1.1)); for (const x of [-1,1]) for (let i = 0; i < 5; i++) { const f = x*(.95+i*.42), a = plek(.95,f,1.06).p, b = plek(1.5,f,1.38).p.setY(-1.05+(i%2)*.1); lok(g,t => kleurOp(k,i/6+t*.35),a,b,.21,.13,.2,10); } for (let i = -2; i <= 2; i++) { const a = plek(.35,i*.5,1.05).p, b = plek(.98,i*.3,1.05).p; lok(g,() => kleurOp(k,i/5+.5),a,b,.15,.12,.12,5); } }],
+  stekels:['Stekels',(g,k) => { let i = 0; for (const [t,n] of [[0,1],[.36,6],[.7,10],[1.05,13]]) for (let j = 0; j < n; j++) { const f = j/n*Math.PI*2+t; if (t > 1 && Math.cos(f) > .45) continue; const {p,n:m} = plek(t,f,.96), l = .62+(i%3)*.1, c = kegel(.15,l,kleurOp(k,i/27),[0,0,0]); c.quaternion.setFromUnitVectors(OMHOOG,m); c.position.copy(p).addScaledVector(m,l/2); g.add(c); i++; } }],
+  knot:['Knotje',(g,k) => { g.add(kap(k), bol(.38,kleurOp(k,.15),[0,1.02,-.12],[1,.88,1])); const e = ring(.25,.065,'#ff7fb6',[0,.77,-.1]); e.rotation.x = Math.PI/2; g.add(e); for (let i = 0; i < 5; i++) { const r = ring(.3-i*.03,.055,kleurOp(k,.2+i*.12),[0,.93+i*.06,-.12]); r.rotation.x = Math.PI/2; r.rotation.y = i*.3; g.add(r); } }]
+};
+const bloem = k => { const g = groep(bol(.1,'#ffd23c',[0,0,.05])); for (let i = 0; i < 6; i++) g.add(bol(.12,k,[Math.cos(i*1.047)*.15,Math.sin(i*1.047)*.15,0],[1,1,.45])); return g; };
+const ster = k => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i%2 ? .08 : .19, a = i*Math.PI/5+Math.PI/2; s[i ? 'lineTo' : 'moveTo'](Math.cos(a)*r,Math.sin(a)*r); } return vorm(new THREE.ExtrudeGeometry(s,{depth:.04,bevelSize:.025,bevelThickness:.025,bevelSegments:3}),mat(k,.3)); };
+const hoedY = () => ({kaal:.72,kuif:1.32,hanenkam:.98,krullen:1.12,staartjes:.8,lang:.8,stekels:1.15,knot:1.28}[keuze.kapsel]);
+const SPULLEN = { // naam, plaats ('hoed' kan er maar één zijn), maken
+  strik:['Strik','',() => { const g = groep(bol(.11,'#e5305f',[0,0,.03])); for (const x of [-1,1]) { const v = kegel(.2,.34,'#ff5c8a',[x*.2,0,0]); v.rotation.z = x*Math.PI/2; v.scale.z = .55; g.add(v); } g.position.set(.56,.68,.52); g.rotation.set(-.3,.45,-.5); g.scale.setScalar(1.15); return g; }],
+  bloem:['Bloem','',() => { const g = bloem('#ff8fc0'); g.position.set(-.62,.6,.5); g.rotation.set(-.3,-.6,0); g.scale.setScalar(1.25); return g; }],
+  sterren:['Sterren','',() => { const g = groep(); [['#ffd23c',.3,.85],['#7fd6ff',.62,-.75],['#ffd23c',.75,.25],['#ff9cc3',.25,-.3]].forEach(([k,t,f]) => { const {p,n} = plek(t+.15,f,1.32), s = ster(k); s.position.copy(p); s.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n); g.add(s); }); return g; }],
+  bril:['Bril','',() => { const g = groep(); for (const x of [-1,1]) { g.add(ring(.27,.05,mat('#ff5c5c',.3),[x*.36,.13,.86]), vorm(new THREE.CircleGeometry(.26,32),mat('#9fd8ff',.1,{transparent:true,opacity:.35}),[x*.36,.13,.86])); const p = staaf(.035,.6,mat('#ff5c5c',.3),[x*.7,.16,.52]); p.rotation.x = Math.PI/2; p.rotation.z = x*-.25; g.add(p); } g.add(bol(.05,mat('#ff5c5c',.3),[0,.17,.91],[2.2,.8,.8])); return g; }],
+  sjaal:['Sjaal','',() => { const r = ring(.66,.17,'#ffb13d',[0,-.62,.02]); r.rotation.x = Math.PI/2+.25; const s = blok(.26,.7,.12,.06,'#ff8f3d',[.34,-1.02,.72]); s.rotation.z = .15; return groep(r,s); }],
+  kroon:['Kroon','hoed',() => { const g = groep(vorm(new THREE.CylinderGeometry(.44,.4,.24,40,1,true),mat('#ffcb3d',.25,{metalness:.35,side:THREE.DoubleSide}),[0,.1,0])); for (let i = 0; i < 7; i++) { const a = i/7*Math.PI*2, x = Math.sin(a)*.42, z = Math.cos(a)*.42; g.add(kegel(.13,.32,mat('#ffcb3d',.25,{metalness:.35}),[x,.34,z]), bol(.06,mat(['#ff5c8a','#57b7ff','#5fd87a'][i%3],.2),[x,.53,z])); } g.position.set(0,hoedY()-.06,-.05); return g; }],
+  feesthoed:['Feesthoed','hoed',() => { const g = groep(kegel(.4,.95,'#7c62e0',[0,.45,0],40), bol(.13,'#ffd23c',[0,.96,0])); for (let i = 0; i < 9; i++) { const y = .15+i*.075, r = .4*(1-y/.95)+.01, a = i*2.4; g.add(bol(.055,['#ff8fc0','#ffd23c','#7fe0d0'][i%3],[Math.sin(a)*r,y,Math.cos(a)*r])); } g.position.set(.08,hoedY()-.08,-.05); g.rotation.z = -.14; return g; }],
+  muts:['Koksmuts','hoed',() => { const g = koksmuts(1); g.position.set(0,hoedY()-.12,-.05); return g; }]
+};
+function bouw(actie) {
+  const h = cavia.userData.hoofd; h.remove(haar,spul); haar = groep(); spul = groep(); KAPSELS[keuze.kapsel][1](haar,keuze.kleur); for (const k of keuze.spul) spul.add(SPULLEN[k][2]()); h.add(haar,spul);
+  if (actie) { T.tween(.5,x => haar.scale.setScalar(Math.max(.01,actie === 'haar' ? x : 1)),null,'veer'); T.tween(.45,x => cavia.position.y = Math.sin(Math.min(1,x)*Math.PI)*.22,null,'recht'); }
+}
+const piep = () => { toon(1300,0,.1,'sine',.25,1900); toon(1500,.13,.14,'sine',.25,2300); };
+const knip = () => { for (const s of [0,.12,.24]) toon(3200,s,.04,'square',.05,1800); };
+
+function toonPaneel() {
+  const TABS = {kapsel:'Kapsel',kleur:'Kleur',spul:'Versiering'};
+  document.querySelector('.tabs').innerHTML = Object.entries(TABS).map(([k,t]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('');
+  document.querySelector('.tegels').innerHTML = tab === 'kapsel' ? Object.entries(KAPSELS).map(([k,[n]]) => `<button data-k="${k}" aria-pressed="${keuze.kapsel === k}"><img src="${plaat[k]}" alt="">${n}</button>`).join('')
+    : tab === 'kleur' ? Object.entries(KLEUR).map(([k,c]) => `<button data-k="${k}" aria-pressed="${keuze.kleur === k}"><i class="stip3 ${c ? '' : 'regen'}" style="${c ? `background:${c}` : ''}"></i>${k}</button>`).join('')
+    : Object.entries(SPULLEN).map(([k,[n]]) => `<button data-k="${k}" aria-pressed="${keuze.spul.has(k)}"><img src="${plaat[k]}" alt="">${n}</button>`).join('');
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; tikGeluid(); toonPaneel(); });
+  document.querySelectorAll('.tegels [data-k]').forEach(b => b.onclick = () => kies(b.dataset.k));
+}
+function kies(k) {
+  if (tab === 'kapsel') { keuze.kapsel = k; knip(); bouw('haar'); zeg(k === 'kaal' ? 'Lekker kort.' : KAPSELS[k][0]); }
+  else if (tab === 'kleur') { keuze.kleur = k; if (keuze.kapsel === 'kaal') keuze.kapsel = 'kuif'; toon(500,0,.3,'sine',.2,900); bouw('haar'); zeg(k); }
+  else { if (keuze.spul.delete(k)) tikGeluid(); else { if (SPULLEN[k][1]) for (const a of [...keuze.spul]) if (SPULLEN[a][1]) keuze.spul.delete(a); keuze.spul.add(k); goedGeluid(); zeg(SPULLEN[k][0]); } bouw('spul'); }
+  wilDraai = 0; toonPaneel();
+}
+function maakPlaatjes() {
+  const kop = f => { const g = groep(bol(1,'#e7d6c3',[0,0,0],HOOFD)); f(g); return g; }, oud = keuze; keuze = {kapsel:'kaal',kleur:'bruin',spul:new Set()};
+  const a = Object.keys(KAPSELS), b = Object.keys(SPULLEN), pa = plaatjes(a.map(k => kop(g => KAPSELS[k][1](g,'bruin'))),{oog:[1.2,1.2,6],kijk:[0,.25,0],fov:27}), pb = plaatjes(b.map(k => kop(g => g.add(SPULLEN[k][2]()))),{oog:[.6,.8,6],kijk:[0,.15,0],fov:25});
+  a.forEach((k,i) => plaat[k] = pa[i]); b.forEach((k,i) => plaat[k] = pb[i]); keuze = oud;
+}
+function begin(w) {
+  wie = w; $('start').hidden = true; $('spel').hidden = false; if (!T) return; T.pas(); if (!plaat.kuif) maakPlaatjes();
+  if (cavia) T.scene.remove(cavia); cavia = cavia3d(w); haar = groep(); spul = groep(); T.scene.add(cavia); keuze = {kapsel:'kaal',kleur:'roze',spul:new Set()}; tab = 'kapsel'; draai = wilDraai = 0; bouw(); toonPaneel(); piep();
+  const n = w === 'boefje' ? 'Boefje' : 'Liefje'; $('teller').textContent = n; uitleg('Kies een kapsel. Veeg om je cavia te draaien.'); zeg(`Hoi, ik ben ${n}. Maak me mooi!`);
+}
+if (T) T.elke = (t,dt) => { if (!cavia) return; leef(cavia,t); draai += (wilDraai-draai)*(1-Math.exp(-dt*9)); cavia.rotation.y = draai; };
+let greep = null;
+$('vak').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; greep = {x:e.clientX, d:wilDraai, ver:0}; try { $('vak').setPointerCapture(e.pointerId); } catch {} });
+$('vak').addEventListener('pointermove', e => { if (greep) { greep.ver = Math.max(greep.ver,Math.abs(e.clientX-greep.x)); wilDraai = greep.d+(e.clientX-greep.x)*.012; } });
+$('vak').addEventListener('pointerup', () => { if (greep && greep.ver < 8 && T) { piep(); T.tween(.45,x => cavia.position.y = Math.sin(x*Math.PI)*.4,null,'recht'); } greep = null; });
+$('vak').addEventListener('pointercancel', () => greep = null);
+$('verras').onclick = () => { keuze = {kapsel:kies1(Object.keys(KAPSELS).slice(1)), kleur:kies1(Object.keys(KLEUR)), spul:new Set(hussel(['strik','bloem','sterren','bril','sjaal']).slice(0,rnd(1,2)))}; if (Math.random() < .5) keuze.spul.add(kies1(['kroon','feesthoed'])); wilDraai = 0; knip(); goedGeluid(); bouw('haar'); toonPaneel(); zeg('Ta-daa!'); };
+// ---- Foto's: blijven op dit apparaat ----
+const toonMuur = () => $('muur').innerHTML = lees('kapper-fotos',[]).map(f => `<img src="${f}" alt="Foto">`).join('');
+$('maakFoto').onclick = () => {
+  if (!T) return; wilDraai = draai; T.teken(); const b = T.r.domElement, m = Math.min(b.width,b.height), c = document.createElement('canvas'); c.width = c.height = 420; c.getContext('2d').drawImage(b,(b.width-m)/2,(b.height-m)/2,m,m,0,0,420,420);
+  const f = c.toDataURL('image/jpeg',.8); toon(1800,0,.05,'square',.1); toon(900,.08,.08,'square',.1); $('foto').querySelector('img').src = f; $('foto').hidden = false; zeg('Klik! Wat zie je er mooi uit!');
+  const k = document.createElement('canvas'); k.width = k.height = 180; k.getContext('2d').drawImage(c,0,0,180,180); bewaar('kapper-fotos',[k.toDataURL('image/jpeg',.75),...lees('kapper-fotos',[])].slice(0,6)); toonMuur();
+};
+$('foto').querySelector('button').onclick = () => $('foto').hidden = true;
+$('terug').onclick = () => { window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; };
+document.querySelectorAll('[data-wie]').forEach(k => k.onclick = () => begin(k.dataset.wie)); toonMuur();
+</script>
+</body>
+</html>

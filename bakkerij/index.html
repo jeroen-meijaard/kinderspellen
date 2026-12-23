@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dierenbakkerij</title>
+<meta name="claude:search" content="Bakkerijspel in 3D voor kinderen van 4 tot 7 jaar. Dieren bestellen een taart; je kiest de bodem, het glazuur en de versiering en geeft wisselgeld terug in euromunten. Cavia’s Boefje en Liefje zijn de bakkers in een roze winkel.">
+<meta name="theme-color" content="#c65b7c">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#c65b7c}
+.keuze b{font-size:30px}
+#wens{position:absolute;z-index:3;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#fff;color:var(--inkt);border-radius:22px;padding:8px 14px;box-shadow:0 5px 0 #0002;font-size:20px;white-space:nowrap}
+#wens img{width:46px;height:46px}#wens .stip3{width:34px;height:34px}
+#wens.mis{animation:nee .4s}
+.tegels button small{font-size:13px}
+#som{font-size:21px;line-height:1.25;text-align:center}
+#som em{font-style:normal;color:#b8325b}
+#geld{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:56px;align-items:center}
+.munt{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:21px;font-weight:800;color:#3a3226;box-shadow:0 4px 0 #0003;flex:none;padding:0}
+.munt.m200{background:radial-gradient(circle,#e8c65a 0 56%,#d5d8dc 58%)}.munt.m100{background:radial-gradient(circle,#d9dce0 0 56%,#e3bd4e 58%);width:56px;height:56px}
+.munt.m50{background:#e0b84a;width:54px;height:54px;font-size:17px}
+.brief{width:96px;height:54px;border-radius:8px;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;box-shadow:0 4px 0 #0003;padding:0;border:3px solid #fff8;flex:none}
+.brief.m500{background:#8d9a97}.brief.m1000{background:#cf6a5d}.brief.m2000{background:#4f86c6}
+#geld .munt,#geld .brief{transform:scale(.86)}#geld>:last-child{animation:komt .25s}
+@media (orientation:landscape) and (max-height:480px){#wens{top:auto;bottom:48px;font-size:16px;padding:4px 10px}#wens img{width:34px;height:34px}#som{font-size:17px}#geld{min-height:44px}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Dierenbakkerij</h1>
+  <div class="keuzes">
+    <button class="keuze" data-niveau="tel">Munten tellen <b aria-hidden="true">🧁</b></button>
+    <button class="keuze" data-niveau="tien">Wisselgeld tot 10 <b aria-hidden="true">🎂</b></button>
+    <button class="keuze" data-niveau="twintig">Wisselgeld tot 20 <b aria-hidden="true">💶</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"><div id="wens" hidden></div></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="hulp" aria-label="Help me" data-icoon="hulp"></button>
+    <button class="rond" id="lees" aria-label="Zeg de bestelling nog eens" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div></div>
+  <div id="paneel"></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const BODEM = {vanille:['#f6d88f','vanilletaart'], choco:['#7d4a2d','chocoladetaart'], aardbei:['#f6a0b6','aardbeientaart']};
+const GLAZUUR = {roze:'#ff9cc3', wit:'#fffaf0', blauw:'#8ccdf5', groen:'#a0e0b2', bruin:'#6b3b22'};
+const VERSIERING = {kers:['kers','kersen'], aardbei:['aardbei','aardbeien'], kaars:['kaarsje','kaarsjes'], wortel:['worteltje','worteltjes']};
+const KLANTEN = 5; // klanten per dag
+// ---------------------------------
+const T = toneel($('vak'), {lucht:'#ffd9e2', grond:'#e8b9a0', oog:[0,3.1,9.2], kijk:[0,1.05,0], breed:5.4, hoog:5.4});
+let niveau, klant, wens, taart, stap, nr, dieren = [], prijs, betaald, terug, geld, ronde = 0, bezig = false, taartPlek, plaat = {};
+const TAFEL = .02, KY = -.42; // KY: hoogte waarop de klant staat
+
+// ---- Winkel ----
+if (T) {
+  const s = T.scene, hout = '#d99a5f';
+  s.add(vorm(new THREE.PlaneGeometry(40,24),'#ffdfe6',[0,4,-4.6]));
+  for (let i = -8; i < 9; i++) s.add(vorm(new THREE.PlaneGeometry(.75,24),'#ffcfdb',[i*1.5,4,-4.58]));
+  s.add(blok(16,.36,3,.16,hout,[0,-.18,.3]), blok(16,3,2.5,.1,'#fff3e0',[0,-1.9,.25])); // toonbank
+  for (let i = -5; i < 6; i++) s.add(blok(.9,1.5,.12,.1,i%2 ? '#ff9cc3' : '#ffd36e',[i*1.25,-1.5,1.55]));
+  for (const y of [2.5,4.1]) { s.add(blok(9,.16,.7,.06,hout,[0,y,-4.1]));
+    for (let i = -3; i < 4; i++) { const x = i*1.25+(y > 3 ? .3 : 0); s.add(i%2 ? groep(bol(.36,'#d58d47',[x,y+.33,-4],[1.35,.75,.8]), bol(.1,'#b56f30',[x-.15,y+.55,-3.78],[1.6,.4,.6]), bol(.1,'#b56f30',[x+.2,y+.55,-3.78],[1.6,.4,.6])) : groep(cil(.3,.24,.36,'#ffffff',[x,y+.26,-4]), bol(.33,['#ff9cc3','#8ccdf5','#a0e0b2'][(i+4)%3],[x,y+.52,-4],[1,.75,1]), bol(.09,'#d9293c',[x,y+.8,-4]))); } }
+  for (let i = 0; i < 14; i++) { const v = blok(.92,1,.12,.4,i%2 ? '#ffffff' : '#f2688f',[(i-6.5)*.92,5.9,-3.3]); s.add(v); } // luifel
+  for (const [w,x] of [['boefje',-1.95],['liefje',1.95]]) { const c = cavia3d(w); c.scale.setScalar(.5); c.position.set(x,TAFEL,.55); c.rotation.y = x < 0 ? .5 : -.5; const m = koksmuts(.85); m.position.set(0,.68,-.05); c.userData.hoofd.add(m); s.add(c); (T.bakkers ??= []).push(c); }
+  s.add(cil(1,1,.08,'#ffffff',[0,TAFEL+.32,.75]), cil(.2,.42,.3,'#ffffff',[0,TAFEL+.15,.75]));
+  taartPlek = groep(); taartPlek.position.set(0,TAFEL+.36,.75); taartPlek.scale.setScalar(.7); s.add(taartPlek);
+  T.elke = t => { T.bakkers.forEach((b,i) => leef(b,t,i+3)); if (klant) leef(klant,t); taartPlek.rotation.y = Math.sin(t*.5)*.3; };
+}
+
+// ---- Taart ----
+function versier(soort) {
+  if (soort === 'kers') { const k = staaf(.018,.28,'#4f8a3a',[.05,.36,0]); k.rotation.z = -.3; return groep(bol(.17,mat('#d3213a',.25),[0,.15,0]), k); }
+  if (soort === 'aardbei') { const g = groep(vorm(new THREE.ConeGeometry(.17,.32,20).rotateX(Math.PI),mat('#e5303f',.35),[0,.14,0]), bol(.168,mat('#e5303f',.35),[0,.29,0],[1,.55,1])); g.children[0].scale.set(1,1,1); for (let i = 0; i < 5; i++) { const b = bol(.07,'#4fa047',[Math.cos(i*1.257)*.1,.385,Math.sin(i*1.257)*.1],[1.5,.35,.8]); b.rotation.y = -i*1.257; g.add(b); } return g; }
+  if (soort === 'kaars') return groep(cil(.055,.055,.46,'#ffffff',[0,.23,0],16), cil(.058,.058,.08,'#5aa9e6',[0,.14,0],16), cil(.058,.058,.08,'#5aa9e6',[0,.32,0],16), vorm(new THREE.SphereGeometry(.065,14,12),mat('#ffb52e',.4,{emissive:'#ff9a1f',emissiveIntensity:1.2}),[0,.56,0],[1,1.6,1]));
+  const w = kegel(.12,.42,'#f08a2c',[0,.14,0]); w.rotation.x = Math.PI; const g = groep(w); for (const a of [-.5,0,.5]) { const b = staaf(.03,.16,'#4fa047',[a*.14,.45,0]); b.rotation.z = -a; g.add(b); } return g;
+}
+function maakTaart(t) {
+  const g = groep(); if (!t.bodem) return g; const k = BODEM[t.bodem][0];
+  g.add(cil(1,1,.42,k,[0,.21,0]), cil(1.015,1.015,.1,'#fff6e2',[0,.46,0]), cil(1,1,.42,k,[0,.71,0]));
+  let h = .92;
+  if (t.glazuur) { const m = mat(GLAZUUR[t.glazuur],.35); g.add(vorm(new THREE.CylinderGeometry(1.06,1.06,.14,56),m,[0,.96,0])); g.add(vorm(new THREE.TorusGeometry(1,.075,14,56).rotateX(Math.PI/2),m,[0,1.02,0]));
+    for (let i = 0; i < 18; i++) { const a = i/18*Math.PI*2, l = [.2,.38,.14,.3,.24,.42][i%6]; g.add(vorm(new THREE.CapsuleGeometry(.115,l,6,12),m,[Math.cos(a)*.985,.93-l/2,Math.sin(a)*.985])); } h = 1.04; }
+  const n = t.top.length; t.top.forEach((s,i) => { const v = versier(s), a = i/Math.max(n,1)*Math.PI*2+Math.PI/2, r = n === 1 ? 0 : .66; v.position.set(Math.cos(a)*r,h,Math.sin(a)*r); g.add(v); });
+  return g;
+}
+function toonTaart(nieuw) {
+  taartPlek.clear(); const g = maakTaart(taart); taartPlek.add(g);
+  if (nieuw === 'top') { const v = g.children.at(-1), y = v.position.y; T.tween(.45,x => v.position.y = y+1.6*(1-x),null,'stuiter'); }
+  else if (nieuw) T.tween(.4,x => g.scale.set(1+.15*(1-x),Math.max(.05,x),1+.15*(1-x)),null,'veer');
+}
+function maakPlaatjes() { // voor op de knoppen
+  const kaal = b => maakTaart({bodem:b,top:[]}), rijB = Object.keys(BODEM), rijV = Object.keys(VERSIERING);
+  const a = plaatjes(rijB.map(kaal),{oog:[0,2.3,5],kijk:[0,.45,0],fov:28}), b = plaatjes(rijV.map(s => versier(s)),{oog:[0,.8,2.4],kijk:[0,.24,0],fov:20});
+  rijB.forEach((k,i) => plaat[k+'B'] = a[i]); rijV.forEach((k,i) => plaat[k] = b[i]);
+}
+
+// ---- Bestelling ----
+const TELWOORD = ['nul','een','twee','drie','vier','vijf','zes','zeven','acht'];
+const hoeveel = (s,n) => `${TELWOORD[n]} ${VERSIERING[s][n === 1 ? 0 : 1]}`;
+const zegWens = () => zeg(`Ik wil graag een ${BODEM[wens.bodem][1]} met ${wens.glazuur} glazuur en ${Object.entries(wens.top).map(([s,n]) => hoeveel(s,n)).join(' en ')}.`);
+function begin(n) {
+  ronde++; niveau = n; nr = 0; $('start').hidden = true; $('spel').hidden = false; if (!T) return;
+  T.pas(); if (!plaat.kers) maakPlaatjes(); dieren = hussel(Object.keys(DIEREN)).slice(0,KLANTEN); if (klant) { T.scene.remove(klant); klant = null; } nieuweKlant();
+}
+function nieuweKlant() {
+  if (nr >= KLANTEN) return feest('🎂','Alle klanten zijn blij!','Boefje en Liefje zijn trots op je.',[['Nieuwe dag',() => begin(niveau)],['Stoppen',naarStart]]);
+  const soort = dieren[nr++], r = ronde, max = niveau === 'tel' ? 4 : niveau === 'tien' ? 6 : 4; $('teller').textContent = `${nr} / ${KLANTEN}`; $('paneel').innerHTML = '<div id="som">Ting! Een klant…</div>'; $('wens').hidden = true; bezig = true;
+  const tops = hussel(Object.keys(VERSIERING)); wens = {bodem:kies1(Object.keys(BODEM)), glazuur:kies1(Object.keys(GLAZUUR)), top:{[tops[0]]:rnd(1,max)}}; if (niveau === 'twintig') wens.top[tops[1]] = rnd(1,4);
+  taart = {bodem:null, glazuur:null, top:[]}; toonTaart(); toon(1050,0,.25); toon(1400,.12,.4); uitleg('Kijk wat de klant wil hebben.');
+  klant = dier(soort); klant.userData.soort = soort; const maat = .92; klant.scale.setScalar(maat); klant.position.set(-6,KY,-1.6); T.scene.add(klant);
+  T.tween(1.1,x => { klant.position.x = -6*(1-x); klant.position.y = KY+Math.abs(Math.sin(x*Math.PI*4))*.28; klant.rotation.y = .7*(1-x); },() => { if (r !== ronde) return; bezig = false; toonWens(); zegWens(); naarStap('bodem'); },'inuit');
+}
+function toonWens() {
+  $('wens').innerHTML = `<img src="${plaat[wens.bodem+'B']}" alt="${BODEM[wens.bodem][1]}"><i class="stip3" style="background:${GLAZUUR[wens.glazuur]}"></i>` + Object.entries(wens.top).map(([s,n]) => `<span>${n} ×</span><img src="${plaat[s]}" alt="${VERSIERING[s][1]}">`).join(''); $('wens').hidden = false;
+}
+const TABS = [['bodem','Bodem'],['glazuur','Glazuur'],['top','Versiering']];
+function naarStap(s) {
+  stap = s; const p = $('paneel'), tegel = (k,html,aan) => `<button data-k="${k}" aria-pressed="${aan}">${html}</button>`;
+  p.innerHTML = `<div class="tabs">${TABS.map(([k,t]) => `<button data-tab="${k}" aria-pressed="${k === s}">${t}</button>`).join('')}</div><div class="tegels">` + (s === 'bodem' ? Object.keys(BODEM).map(k => tegel(k,`<img src="${plaat[k+'B']}" alt="">${k}`,taart.bodem === k)).join('')
+    : s === 'glazuur' ? Object.entries(GLAZUUR).map(([k,c]) => tegel(k,`<i class="stip3" style="background:${c}"></i>${k}`,taart.glazuur === k)).join('')
+    : Object.keys(VERSIERING).map(k => tegel(k,`<img src="${plaat[k]}" alt="">${VERSIERING[k][1]}`,false)).join('')+tegel('weg','<b>↩</b>terug',false)) + '</div>' + (s === 'top' ? '<button class="groot" id="af">Klaar!</button>' : '');
+  uitleg({bodem:'Kies dezelfde bodem als de klant wil.',glazuur:'Kies nu de kleur van het glazuur.',top:'Tel goed! Zet de versiering op de taart.'}[s]);
+  p.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => naarStap(b.dataset.tab));
+  p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => kiesDeel(b.dataset.k)); if ($('af')) $('af').onclick = controleer;
+}
+function kiesDeel(k) {
+  if (bezig) return;
+  if (stap === 'top') {
+    if (!taart.bodem) return naarStap('bodem');
+    if (k === 'weg') { if (taart.top.pop()) { tikGeluid(); toonTaart(); } return; }
+    if (taart.top.length >= 8) return foutGeluid(); taart.top.push(k); toon(500+taart.top.length*60,0,.14); toonTaart('top'); return zeg(TELWOORD[taart.top.filter(t => t === k).length]);
+  }
+  taart[stap] = k; goedGeluid(); toonTaart(stap); naarStap(stap === 'bodem' ? 'glazuur' : 'top');
+}
+function controleer() {
+  if (bezig) return; const mis = taart.bodem !== wens.bodem ? ['bodem',`Ik wilde een ${BODEM[wens.bodem][1]}.`] : taart.glazuur !== wens.glazuur ? ['glazuur',`Ik wilde ${wens.glazuur} glazuur.`] : null;
+  const tel = s => taart.top.filter(t => t === s).length, fout = Object.keys(VERSIERING).find(s => tel(s) !== (wens.top[s] ?? 0));
+  const m = mis ?? (fout ? ['top', wens.top[fout] ? `Ik wilde ${hoeveel(fout,wens.top[fout])}. Nu zijn het er ${TELWOORD[tel(fout)]}.` : `Ik wilde geen ${VERSIERING[fout][1]}.`] : null);
+  if (m) { foutGeluid(); schud(); $('wens').classList.remove('mis'); void $('wens').offsetWidth; $('wens').classList.add('mis'); naarStap(m[0]); uitleg(m[1]); return zeg(m[1]); }
+  bezig = true; goedGeluid(); $('paneel').innerHTML = '<div id="som">Mmm, wat een mooie taart!</div>'; zeg('Mmm, wat een mooie taart!'); spring(); const r = ronde; setTimeout(() => { if (r === ronde) { bezig = false; betalen(); } },1900);
+}
+const spring = () => T.tween(.8,x => klant.position.y = KY+Math.abs(Math.sin(x*Math.PI*2))*.45,null,'recht');
+const schud = () => T.tween(.6,x => klant.rotation.y = Math.sin(x*Math.PI*4)*.3*(1-x),null,'recht');
+
+// ---- Betalen: bedragen in centen ----
+const euro = c => c%100 ? `€ ${Math.floor(c/100)},${String(c%100).padStart(2,'0')}` : `€ ${c/100}`;
+const zegEuro = c => c%100 ? (c > 100 ? `${Math.floor(c/100)} euro vijftig` : 'vijftig cent') : `${c/100} euro`;
+const stuk = (w,i) => `<button class="${w >= 500 ? 'brief' : 'munt'} m${w}" data-w="${w}" ${i === undefined ? '' : `data-i="${i}"`} aria-label="${zegEuro(w)}">${w >= 100 ? '€'+w/100 : w+'c'}</button>`;
+function betalen() {
+  geld = [];
+  if (niveau === 'tel') { prijs = rnd(2,7)*100; betaald = 0; terug = prijs; }
+  else if (niveau === 'tien') { betaald = kies1([500,500,1000]); prijs = betaald-rnd(1,betaald === 500 ? 4 : 7)*100; terug = betaald-prijs; }
+  else { betaald = kies1([1000,2000]); terug = rnd(2,betaald === 1000 ? 8 : 12)*100+(Math.random() < .4 ? 50 : 0); prijs = betaald-terug; }
+  tekenGeld(); zegSom();
+}
+const zegSom = () => zeg(niveau === 'tel' ? `De taart kost ${zegEuro(prijs)}. Tel de munten in de kassa.` : `De taart kost ${zegEuro(prijs)}. De klant geeft ${zegEuro(betaald)}. Hoeveel krijgt de klant terug?`);
+const inKassa = () => geld.reduce((a,b) => a+b,0);
+function tekenGeld() {
+  const p = $('paneel'), tel = niveau === 'tel', munten = tel ? [100] : niveau === 'tien' ? [100,200] : [50,100,200,500];
+  p.innerHTML = `<div id="som">${tel ? `De taart kost <em>${euro(prijs)}</em>.` : `Taart <em>${euro(prijs)}</em> · klant geeft <em>${euro(betaald)}</em>`}<br>${tel ? 'In de kassa' : 'Jij geeft terug'}: <em>${euro(inKassa())}</em></div><div id="geld">${geld.map(stuk).join('')}</div><div class="rijtje3">${munten.map(w => stuk(w)).join('')}<button class="groot" id="geef">${tel ? 'Klaar!' : 'Geef!'}</button></div>`;
+  uitleg(tel ? 'Tik op de munt en tel mee.' : 'Geef munten. Te veel? Tik ze weer weg.');
+  p.querySelectorAll('.rijtje3 [data-w]').forEach(b => b.onclick = () => { if (bezig || geld.length >= 12) return; geld.push(+b.dataset.w); toon(1500,0,.08,'triangle',.2); toon(2100,.05,.18,'triangle',.15); tekenGeld(); zeg(tel ? TELWOORD[geld.length] ?? String(geld.length) : zegEuro(inKassa())); });
+  p.querySelectorAll('#geld [data-i]').forEach(b => b.onclick = () => { if (bezig) return; geld.splice(+b.dataset.i,1); tikGeluid(); tekenGeld(); }); $('geef').onclick = reken;
+}
+function reken() {
+  if (bezig) return; const v = inKassa()-terug;
+  if (v) { foutGeluid(); schud(); const t = v < 0 ? 'Het is nog te weinig.' : 'Dat is te veel. Haal iets weg.'; uitleg(t); return zeg(t); }
+  bezig = true; goedGeluid(); [0,.1,.2].forEach((s,i) => toon(1600+i*300,s,.2,'triangle',.18)); $('wens').hidden = true;
+  $('paneel').innerHTML = `<div id="som">${niveau === 'tel' ? 'Precies goed!' : `${euro(betaald)} − ${euro(prijs)} = <em>${euro(terug)}</em>`}<br>Dankjewel, bakker!</div>`; zeg('Precies goed! Dankjewel, bakker!'); uitleg('Goed gedaan!'); spring();
+  const r = ronde, g = taartPlek.children[0], k = klant; // de klant neemt de taart mee
+  setTimeout(() => { if (r !== ronde) return; k.add(g); g.position.set(0,1.05,1.05); g.scale.setScalar(.62);
+    T.tween(1.3,x => { k.position.x = 7*x; k.position.y = KY+Math.abs(Math.sin(x*Math.PI*4))*.28; k.rotation.y = -.9*Math.min(1,x*3)*-1; },() => { if (r !== ronde) return; T.scene.remove(k); klant = null; bezig = false; nieuweKlant(); },'inuit'); },1900);
+}
+$('hulp').onclick = () => {
+  if (bezig || !klant) return;
+  if (stap && !$('geld')) { const t = stap === 'top' ? Object.entries(wens.top).map(([s,n]) => hoeveel(s,n)).join(' en ') : stap === 'bodem' ? BODEM[wens.bodem][1] : `${wens.glazuur} glazuur`; const z = `Kies ${t}.`; uitleg(z); return zeg(z); }
+  const z = niveau === 'tel' ? `Leg ${prijs/100} munten van 1 euro in de kassa.` : `Van ${zegEuro(prijs)} naar ${zegEuro(betaald)} is ${zegEuro(terug)}.`; uitleg(z); zeg(z);
+};
+$('lees').onclick = () => { if (!klant || bezig) return; $('geld') ? zegSom() : zegWens(); };
+function naarStart() { ronde++; bezig = false; window.speechSynthesis?.cancel(); if (klant && T) { T.scene.remove(klant); klant = null; } $('spel').hidden = true; $('start').hidden = false; }
+document.querySelectorAll('[data-niveau]').forEach(k => k.onclick = () => begin(k.dataset.niveau)); $('terug').onclick = naarStart;
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kinderspellen</title>
+<meta name="claude:search" content="Startpagina met twaalf Nederlandse leerspellen voor kinderen van 4 tot 7 jaar: Raketrekenen, Doolhof, Woordpuzzel, Zoek de verschillen, Penalty's en Vrije trap (voetbal), Dierenbakkerij, Cavia kapper, Tandenpoetsen, Helikoptermissie, Ontdek Nederland en Ontdek Europa (topografie). Twaalf grote gekleurde vlakken met een plaatje.">
+<meta name="theme-color" content="#23306b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="samen/basis.css">
+<style>
+main{position:fixed;inset:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,minmax(0,1fr));color:#fff;text-align:center}
+main a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;font-size:clamp(13px,3.8vmin,36px);line-height:1.1;padding:env(safe-area-inset-top) 5px env(safe-area-inset-bottom)}
+main a:active{filter:brightness(1.15)}main a:focus-visible{outline-offset:-8px}
+main img{width:1em;height:1em;display:block}
+main b{font-size:min(20vw,12vh,150px);line-height:1}
+@media (orientation:landscape){main{grid-template:repeat(3,1fr)/repeat(4,minmax(0,1fr))}main b{font-size:min(13vw,16vh,160px)}}
+</style>
+</head>
+<body>
+<main>
+  <a href="raketrekenen/index.html" style="background:#23306b"><b aria-hidden="true">🚀</b>Raketrekenen</a>
+  <a href="doolhof/index.html" style="background:#1f5a3c"><b aria-hidden="true"><img src="samen/cavia-boefje.svg" alt=""></b>Doolhof</a>
+  <a href="woordpuzzel/index.html" style="background:#5b3a8c"><b aria-hidden="true">🔤</b>Woordpuzzel</a>
+  <a href="verschillen/index.html" style="background:#a3466b"><b aria-hidden="true">🔍</b>Zoek de verschillen</a>
+  <a href="voetbal/index.html" style="background:#2b8a45"><b aria-hidden="true">⚽</b>Penalty's</a>
+  <a href="vrijetrap/index.html" style="background:#1d6b5c"><b aria-hidden="true">🥅</b>Vrije trap</a>
+  <a href="bakkerij/index.html" style="background:#c65b7c"><b aria-hidden="true">🎂</b>Dierenbakkerij</a>
+  <a href="kapper/index.html" style="background:#3f8f97"><b aria-hidden="true">💇</b>Cavia kapper</a>
+  <a href="tandenpoets/index.html" style="background:#2f6fa8"><b aria-hidden="true">🪥</b>Tandenpoetsen</a>
+  <a href="helikopter/index.html" style="background:#b5452c"><b aria-hidden="true">🚁</b>Helikoptermissie</a>
+  <a href="topografie/index.html" style="background:#1c6ea4"><b aria-hidden="true">🇳🇱</b>Ontdek Nederland</a>
+  <a href="europa/index.html" style="background:#1a7a86"><b aria-hidden="true">🇪🇺</b>Ontdek Europa</a>
+</main>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

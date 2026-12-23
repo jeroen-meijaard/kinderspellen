@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Woordpuzzel</title>
+<meta name="claude:search" content="Woordspel voor beginnende lezers uit groep 3. Leg de klanken van een plaatje in de goede volgorde, met korte en langere woorden, of zoek woorden in een letterveld. Paarse achtergrond met crèmekleurige lettertegels.">
+<meta name="theme-color" content="#5b3a8c">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<style>
+:root{--grond:#5b3a8c}
+#spel{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:10px}
+#teller{font-size:22px}
+#leg{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(16px,4vh,40px)}
+#plaatje{background:var(--creme);width:min(52vw,30vh,260px);aspect-ratio:1;border-radius:36px;display:grid;place-items:center;font-size:min(34vw,19vh,170px);line-height:1;box-shadow:0 7px 0 #0004}
+.rij{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:var(--t)}
+#leg{--t:clamp(56px,16vmin,92px)}
+.tegel,.gat{height:var(--t);min-width:calc(var(--t)*.92);padding:0 10px;border-radius:18px;font-size:calc(var(--t)*.58);line-height:1}
+.tegel{background:var(--creme);color:var(--inkt);box-shadow:0 5px 0 #0004}
+.tegel.weg{visibility:hidden}
+.gat{background:#0003;border:3px dashed #fff8;color:#fff}
+.gat.vol{background:var(--creme);color:var(--inkt);border:3px solid transparent}
+.goed .gat{background:var(--munt)}
+#zoeker{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:18px}
+#rooster{display:grid;grid-template-columns:repeat(7,1fr);width:min(100%,58vh,560px);background:var(--creme);color:var(--inkt);border-radius:22px;padding:8px;touch-action:none;cursor:pointer}
+#rooster i{aspect-ratio:1;display:grid;place-items:center;font-style:normal;font-size:clamp(24px,min(8vw,4.6vh),44px);line-height:1;border-radius:12px;margin:2px}
+#rooster i.vast{background:var(--munt)}#rooster i.kies{background:var(--geel)}
+#lijst{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#lijst span{background:#0003;border-radius:16px;padding:6px 14px;font-size:22px}
+#lijst .af{background:var(--munt);color:var(--inkt);text-decoration:line-through}
+@media (orientation:landscape){
+ #leg{display:grid;grid-template-columns:auto 1fr;justify-content:center;align-content:center;justify-items:center;align-items:center}
+ #plaatje{grid-row:1/3;width:min(30vw,55vh);font-size:min(20vw,36vh)}
+ #zoeker{flex-direction:row}#rooster{width:min(55vw,76vh)}#lijst{flex-direction:column}
+ #rooster i{font-size:clamp(20px,6vh,44px)}
+}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Woordpuzzel</h1>
+  <div class="keuzes">
+    <button class="keuze" data-spel="kort">Korte woorden <b aria-hidden="true">🐟</b></button>
+    <button class="keuze" data-spel="lang">Lange woorden <b aria-hidden="true">🚲</b></button>
+    <button class="keuze" data-spel="zoek">Woordzoeker <b aria-hidden="true">🔍</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="hulp" aria-label="Help me een stukje" data-icoon="hulp"></button>
+    <button class="rond" id="lees" aria-label="Lees voor" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div>
+  <div id="leg"><button id="plaatje" aria-label="Zeg het woord"></button><div class="rij" id="gaten"></div><div class="rij" id="tegels"></div></div>
+  <div id="zoeker"><div id="rooster"></div><div id="lijst"></div></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script>
+// ---- Makkelijk aan te passen: plaatje en klanken, met een spatie tussen elke klank ----
+const KORT = {'🐟':'v i s','🌙':'m aa n','🌹':'r oo s','🌳':'b oo m','🐔':'k i p','🐄':'k oe','🚌':'b u s','🖊️':'p e n','⚽':'b a l','🏠':'h ui s','📖':'b oe k','🐭':'m ui s','🧀':'k aa s','🍐':'p ee r','🔥':'v uu r','☀️':'z o n','🐱':'p oe s','👃':'n eu s','👂':'oo r','🐵':'aa p','🧥':'j a s','🐻':'b ee r','🦉':'ui l','🦶':'v oe t','🎩':'h oe d','📦':'d oo s'};
+const LANG = {'🚲':'f ie t s','🐑':'s ch aa p','🍞':'b r oo d','⭐':'s t e r','🐌':'s l a k','🚂':'t r ei n','🕯️':'k aa r s','🦀':'k r a b','🐉':'d r aa k','🕷️':'s p i n','👖':'b r oe k','🌻':'b l oe m','👟':'s ch oe n','🦆':'ee n d','🐶':'h o n d','✋':'h a n d','⛺':'t e n t','🐴':'p aa r d','🍟':'f r ie t','🚀':'r a k e t','🍌':'b a n aa n','🍎':'a pp e l','🤖':'r o b o t','🐰':'k o n ij n'};
+const PER_RONDE = 5, EXTRA = ['a','e','o','i','m','s','t','p','aa','oo','ie','oe'];
+// ---------------------------------------------------------------------------------------
+let spel, vragen, nu, klanken, tegels, plek, bezig, ronde = 0;
+const woord = k => k.replaceAll(' ','');
+
+function begin(s) {
+  ronde++; spel = s; $('start').hidden = true; $('spel').hidden = false;
+  uitleg(s === 'zoek' ? 'Veeg met je vinger over een woord.' : 'Tik de letters aan in de goede volgorde.');
+  $('leg').hidden = s === 'zoek'; $('zoeker').hidden = s !== 'zoek';
+  if (s === 'zoek') return maakZoeker();
+  vragen = hussel(Object.entries(s === 'kort' ? KORT : LANG)).slice(0,PER_RONDE);
+  volgende();
+}
+function volgende() {
+  if (!vragen.length) return feest('🎉', 'Goed gelezen!', '', [['Nog een keer', () => begin(spel)], ['Stoppen', naarStart]]);
+  nu = vragen.shift(); klanken = nu[1].split(' '); bezig = false;
+  const extra = spel === 'lang' ? hussel(EXTRA.filter(k => !klanken.includes(k))).slice(0,2) : [];
+  do tegels = hussel([...klanken, ...extra]); while (klanken.length > 1 && tegels.join() === klanken.join());
+  plek = klanken.map(() => -1); // welke tegel ligt in welk gat
+  $('teller').textContent = `${PER_RONDE-vragen.length} / ${PER_RONDE}`;
+  $('plaatje').textContent = nu[0]; $('gaten').classList.remove('goed');
+  teken(); zegWoord();
+}
+function teken() {
+  const knop = (k, t, f) => { const b = document.createElement('button'); b.className = k; b.textContent = t; b.onclick = f; return b; };
+  $('gaten').replaceChildren(...plek.map((t,i) => { const b = knop('gat' + (t < 0 ? '' : ' vol'), t < 0 ? '' : tegels[t], () => { if (!bezig && t >= 0) { plek[i] = -1; tikGeluid(); teken(); } }); b.ariaLabel = t < 0 ? 'Leeg vakje' : tegels[t]; return b; }));
+  $('tegels').replaceChildren(...tegels.map((k,i) => knop('tegel' + (plek.includes(i) ? ' weg' : ''), k, () => leg(i))));
+}
+function leg(i, gat = plek.indexOf(-1)) {
+  if (bezig || gat < 0 || plek.includes(i)) return;
+  plek[gat] = i; tikGeluid(); teken();
+  if (plek.includes(-1)) return;
+  bezig = true; const r = ronde, goed = plek.every((t,g) => tegels[t] === klanken[g]);
+  if (goed) { $('gaten').classList.add('goed'); goedGeluid(); zegWoord(); setTimeout(() => { if (r === ronde) volgende(); }, 2000); }
+  else {
+    foutGeluid(); $('gaten').classList.add('nee');
+    setTimeout(() => { $('gaten').classList.remove('nee'); if (r !== ronde) return; plek = plek.map((t,g) => tegels[t] === klanken[g] ? t : -1); bezig = false; teken(); }, 800); // wat goed is blijft liggen
+  }
+}
+const zegWoord = () => zeg(spel === 'zoek' ? 'Zoek de woorden.' : woord(nu[1]));
+
+// ---- Woordzoeker ----
+const N = 7; let letters, zoek, van = null, kies = [];
+function maakZoeker() {
+  const alle = Object.entries({...KORT, ...LANG}).map(([p,k]) => ({p, w:woord(k)})).filter(o => o.w.length >= 3 && o.w.length <= 5);
+  do {
+    letters = Array(N*N).fill(''); zoek = [];
+    for (const o of hussel(alle)) {
+      if (zoek.length === 5) break;
+      for (let poging = 0; poging < 30; poging++) {
+        const d = kies1([1,N]), n = o.w.length, x = rnd(0, d === 1 ? N-n : N-1), y = rnd(0, d === N ? N-n : N-1);
+        const vak = [...o.w].map((_,i) => y*N + x + i*d);
+        if (vak.every((v,i) => !letters[v] || letters[v] === o.w[i]) && vak.some(v => !letters[v])) { vak.forEach((v,i) => letters[v] = o.w[i]); zoek.push({...o, vak}); break; }
+      }
+    }
+  } while (zoek.length < 5);
+  letters = letters.map(l => l || kies1([...'aeioubdfghjklmnprstvwz']));
+  $('rooster').innerHTML = letters.map(l => `<i>${l}</i>`).join('');
+  kies = []; van = null; toonLijst(); zegWoord();
+}
+function toonLijst() {
+  $('lijst').innerHTML = zoek.map(o => `<span class="${o.af ? 'af' : ''}">${o.p} ${o.w}</span>`).join('');
+  $('teller').textContent = `${zoek.filter(o => o.af).length} / ${zoek.length}`;
+}
+const vakje = e => { const r = $('rooster').getBoundingClientRect(), x = Math.floor((e.clientX-r.left-8)/(r.width-16)*N), y = Math.floor((e.clientY-r.top-8)/(r.height-16)*N); return x < 0 || y < 0 || x >= N || y >= N ? -1 : y*N+x; };
+function streep(a, b) { // rechte lijn: opzij of naar beneden
+  const ax = a%N, ay = Math.floor(a/N), bx = b%N, by = Math.floor(b/N), opzij = Math.abs(bx-ax) >= Math.abs(by-ay);
+  const n = opzij ? Math.abs(bx-ax) : Math.abs(by-ay), d = opzij ? Math.sign(bx-ax) : N*Math.sign(by-ay);
+  kies = Array.from({length:n+1}, (_,i) => a + i*d);
+  [...$('rooster').children].forEach((e,i) => e.classList.toggle('kies', kies.includes(i)));
+}
+$('rooster').addEventListener('pointerdown', e => { const v = vakje(e); if (v < 0) return; $('rooster').setPointerCapture(e.pointerId); van = v; streep(v,v); tikGeluid(); });
+$('rooster').addEventListener('pointermove', e => { const v = vakje(e); if (van !== null && v >= 0) streep(van,v); });
+for (const n of ['pointerup','pointercancel']) $('rooster').addEventListener(n, () => {
+  if (van === null) return; van = null;
+  const w = kies.map(i => letters[i]).join(''), om = [...w].reverse().join(''), o = zoek.find(o => !o.af && (o.w === w || o.w === om));
+  [...$('rooster').children].forEach(e => e.classList.remove('kies'));
+  if (!o) { if (kies.length > 1) foutGeluid(); return; }
+  o.af = true; kies.forEach(i => $('rooster').children[i].classList.add('vast')); goedGeluid(); toonLijst(); zeg(o.w);
+  const r = ronde;
+  if (zoek.every(o => o.af)) setTimeout(() => { if (r === ronde) feest('🎉', 'Alle woorden gevonden!', '', [['Nog een keer', () => begin('zoek')], ['Stoppen', naarStart]]); }, 1200);
+});
+
+$('hulp').onclick = () => {
+  if (spel === 'zoek') { // eerste letter van een woord licht op
+    const o = zoek.find(o => !o.af); if (o) $('rooster').children[o.vak[0]].animate([{background:'#ffc83d'},{background:'#ffc83d'}], {duration:1500}); return;
+  }
+  if (bezig) return;
+  // Leg de eerste klank goed die nog niet klopt.
+  const g = klanken.findIndex((k,i) => plek[i] < 0 || tegels[plek[i]] !== k); if (g < 0) return;
+  plek = plek.map((t,i) => t >= 0 && tegels[t] === klanken[i] ? t : -1);
+  leg(tegels.findIndex((k,i) => k === klanken[g] && !plek.includes(i)), g);
+};
+function naarStart() { ronde++; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+document.querySelectorAll('[data-spel]').forEach(k => k.onclick = () => begin(k.dataset.spel));
+$('plaatje').onclick = $('lees').onclick = zegWoord; $('terug').onclick = naarStart;
+</script>
+</body>
+</html>
