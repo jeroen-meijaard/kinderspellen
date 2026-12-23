@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cavia kapper</title>
-<meta name="claude:search" content="Kapperspel in 3D voor jonge kinderen. Kies cavia Boefje of Liefje en geef een gek kapsel, een haarkleur of regenboog en versiering zoals een kroon, bril of strik; maak er een foto van. Lichte kapsalon met een grote ronde spiegel.">
+<meta name="claude:search" content="Kapperspel in 3D voor jonge kinderen. Kies cavia Boefje of Liefje en geef een gek kapsel, een haarkleur of regenboog en versiering zoals een kroon, bril of strik; knip, föhn of laat het haar groeien en maak er een foto van. Lichte kapsalon met een grote ronde spiegel.">
 <meta name="theme-color" content="#3f8f97">
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="../samen/basis.css">
@@ -19,6 +19,7 @@
 #muur img:nth-child(odd){transform:rotate(-3deg)}#muur img:nth-child(even){transform:rotate(2.500deg)}
 #foto{position:fixed;inset:0;z-index:20;background:#0b1030b8;display:grid;place-content:center;justify-items:center;gap:20px}
 #foto img{width:min(74vw,52vh);border-width:12px;border-bottom-width:44px;animation:komt .4s cubic-bezier(.2,1.3,.5,1)}
+.tabs button{font-size:15px;padding:0 4px}
 .regen{background:conic-gradient(#ff5d5d,#ffb13d,#ffe94d,#5fd87a,#57b7ff,#a878ff,#ff5d5d)}
 </style>
 </head>
@@ -68,8 +69,8 @@ if (T) { // kapsalon met ronde spiegel
 function plek(t, f, uit = 1) { const x = Math.sin(t)*Math.sin(f), y = Math.cos(t), z = Math.sin(t)*Math.cos(f); return {p:new THREE.Vector3(x*HOOFD[0]*uit,y*HOOFD[1]*uit,z*HOOFD[2]*uit), n:new THREE.Vector3(x,y,z)}; }
 const OMHOOG = new THREE.Vector3(0,1,0), kleurOp = (naam, d) => { if (KLEUR[naam]) return mat(KLEUR[naam],.6); return mat('#'+new THREE.Color().setHSL(((d%1)+1)%1*.86,.85,.62).getHexString(),.6); };
 function lok(g, m, a, b, r0, r1, bocht = .2, n = 7) { // haarlok van a naar b, dunner naar het eind
-  const mid = a.clone().add(b).multiplyScalar(.5).add(new THREE.Vector3(0,bocht,0)), c = new THREE.QuadraticBezierCurve3(a,mid,b);
-  for (let i = 0; i <= n; i++) { const t = i/n, q = c.getPoint(t); g.add(bol(r0+(r1-r0)*t,m(t),[q.x,q.y,q.z])); }
+  const id = g.userData.lokken = (g.userData.lokken ?? 0)+1, mid = a.clone().add(b).multiplyScalar(.5).add(new THREE.Vector3(0,bocht,0)), c = new THREE.QuadraticBezierCurve3(a,mid,b);
+  for (let i = 0; i <= n; i++) { const t = i/n, q = c.getPoint(t); const b2 = bol(r0+(r1-r0)*t,m(t),[q.x,q.y,q.z]); b2.userData = {lok:id, stap:i}; g.add(b2); }
 }
 const kap = (k, tot = 1.18) => { const m = vorm(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,tot),KLEUR[k] ? mat(KLEUR[k],.6,{side:THREE.DoubleSide}) : regenboogKap(),[0,.02,-.05],[HOOFD[0]*1.07,HOOFD[1]*1.1,HOOFD[2]*1.05]); m.rotation.x = -.3; return m; };
 let RK; function regenboogKap() { if (RK) return RK; const c = document.createElement('canvas'); c.width = 512; c.height = 4; const x = c.getContext('2d'), v = x.createLinearGradient(0,0,512,0); for (let i = 0; i <= 12; i++) v.addColorStop(i/12,`hsl(${i/12*720%360} 85% 62%)`); x.fillStyle = v; x.fillRect(0,0,512,4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return RK = new THREE.MeshStandardMaterial({map:t,roughness:.6,side:THREE.DoubleSide}); }
@@ -92,29 +93,99 @@ const SPULLEN = { // naam, plaats ('hoed' kan er maar één zijn), maken
   sterren:['Sterren','',() => { const g = groep(); [['#ffd23c',.3,.85],['#7fd6ff',.62,-.75],['#ffd23c',.75,.25],['#ff9cc3',.25,-.3]].forEach(([k,t,f]) => { const {p,n} = plek(t+.15,f,1.32), s = ster(k); s.position.copy(p); s.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n); g.add(s); }); return g; }],
   bril:['Bril','',() => { const g = groep(); for (const x of [-1,1]) { g.add(ring(.27,.05,mat('#ff5c5c',.3),[x*.36,.13,.86]), vorm(new THREE.CircleGeometry(.26,32),mat('#9fd8ff',.1,{transparent:true,opacity:.35}),[x*.36,.13,.86])); const p = staaf(.035,.6,mat('#ff5c5c',.3),[x*.7,.16,.52]); p.rotation.x = Math.PI/2; p.rotation.z = x*-.25; g.add(p); } g.add(bol(.05,mat('#ff5c5c',.3),[0,.17,.91],[2.2,.8,.8])); return g; }],
   sjaal:['Sjaal','',() => { const r = ring(.66,.17,'#ffb13d',[0,-.62,.02]); r.rotation.x = Math.PI/2+.25; const s = blok(.26,.7,.12,.06,'#ff8f3d',[.34,-1.02,.72]); s.rotation.z = .15; return groep(r,s); }],
-  kroon:['Kroon','hoed',() => { const g = groep(vorm(new THREE.CylinderGeometry(.44,.4,.24,40,1,true),mat('#ffcb3d',.25,{metalness:.35,side:THREE.DoubleSide}),[0,.1,0])); for (let i = 0; i < 7; i++) { const a = i/7*Math.PI*2, x = Math.sin(a)*.42, z = Math.cos(a)*.42; g.add(kegel(.13,.32,mat('#ffcb3d',.25,{metalness:.35}),[x,.34,z]), bol(.06,mat(['#ff5c8a','#57b7ff','#5fd87a'][i%3],.2),[x,.53,z])); } g.position.set(0,hoedY()-.06,-.05); return g; }],
-  feesthoed:['Feesthoed','hoed',() => { const g = groep(kegel(.4,.95,'#7c62e0',[0,.45,0],40), bol(.13,'#ffd23c',[0,.96,0])); for (let i = 0; i < 9; i++) { const y = .15+i*.075, r = .4*(1-y/.95)+.01, a = i*2.4; g.add(bol(.055,['#ff8fc0','#ffd23c','#7fe0d0'][i%3],[Math.sin(a)*r,y,Math.cos(a)*r])); } g.position.set(.08,hoedY()-.08,-.05); g.rotation.z = -.14; return g; }],
-  muts:['Koksmuts','hoed',() => { const g = koksmuts(1); g.position.set(0,hoedY()-.12,-.05); return g; }]
+  kroon:['Kroon','hoed',() => { const g = groep(vorm(new THREE.CylinderGeometry(.44,.4,.24,40,1,true),mat('#ffcb3d',.25,{metalness:.35,side:THREE.DoubleSide}),[0,.1,0])); for (let i = 0; i < 7; i++) { const a = i/7*Math.PI*2, x = Math.sin(a)*.42, z = Math.cos(a)*.42; g.add(kegel(.13,.32,mat('#ffcb3d',.25,{metalness:.35}),[x,.34,z]), bol(.06,mat(['#ff5c8a','#57b7ff','#5fd87a'][i%3],.2),[x,.53,z])); } g.position.set(0,hoedY()-.06,-.05); g.userData.hoed = -.06; return g; }],
+  feesthoed:['Feesthoed','hoed',() => { const g = groep(kegel(.4,.95,'#7c62e0',[0,.45,0],40), bol(.13,'#ffd23c',[0,.96,0])); for (let i = 0; i < 9; i++) { const y = .15+i*.075, r = .4*(1-y/.95)+.01, a = i*2.4; g.add(bol(.055,['#ff8fc0','#ffd23c','#7fe0d0'][i%3],[Math.sin(a)*r,y,Math.cos(a)*r])); } g.position.set(.08,hoedY()-.08,-.05); g.rotation.z = -.14; g.userData.hoed = -.08; return g; }],
+  muts:['Koksmuts','hoed',() => { const g = koksmuts(1); g.position.set(0,hoedY()-.12,-.05); g.userData.hoed = -.12; return g; }]
 };
 function bouw(actie) {
-  const h = cavia.userData.hoofd; h.remove(haar,spul); haar = groep(); spul = groep(); KAPSELS[keuze.kapsel][1](haar,keuze.kleur); for (const k of keuze.spul) spul.add(SPULLEN[k][2]()); h.add(haar,spul);
+  const h = cavia.userData.hoofd; h.remove(haar,spul); haar = groep(); spul = groep(); KAPSELS[keuze.kapsel][1](haar,keuze.kleur); for (const k of keuze.spul) spul.add(SPULLEN[k][2]()); h.add(haar,spul); hechtHaar(actie === 'haar');
   if (actie) { T.tween(.5,x => haar.scale.setScalar(Math.max(.01,actie === 'haar' ? x : 1)),null,'veer'); T.tween(.45,x => cavia.position.y = Math.sin(Math.min(1,x)*Math.PI)*.22,null,'recht'); }
 }
+// ---- Knippen, föhnen en laten groeien ----
+// Elk stukje haar weet waar het vastzit (wortel), of het er nog is (g) en hoe lang het is (l).
+let stukjes = [], groei = [], pluis = 0, werk = 'hand', hulp3d = null, punt = null, bezigMet = false, los = [], wind = 0, spuitT = 0;
+function hechtHaar(nieuw) {
+  if (nieuw) { groei = []; pluis = 0; }
+  const wortels = {}; stukjes = [];
+  haar.children.forEach((m,i) => {
+    const soort = m.geometry.type === 'ConeGeometry' ? 'kegel' : m.geometry === BOL ? (m.userData.lok ? 'lok' : 'bol') : null; if (!soort) return; // kap en elastiekjes blijven zitten
+    const basis = m.position.clone(); let wortel; if (soort === 'lok') wortel = wortels[m.userData.lok] ??= basis.clone(); else { const d = Math.hypot(basis.x/HOOFD[0],basis.y/HOOFD[1],basis.z/HOOFD[2]) || 1; wortel = basis.clone().divideScalar(d); }
+    groei[i] ??= {g:1,l:1,gn:1,ln:1}; stukjes.push({m, soort, basis, wortel, maat:m.scale.clone(), lok:m.userData.lok, stap:m.userData.stap, u:groei[i], f:Math.random()*6});
+  });
+}
+const WP = new THREE.Vector3();
+function haarStap(t, dt) {
+  const k = 1-Math.exp(-dt*7); wind += ((bezigMet && werk === 'fohn' ? 1 : 0)-wind)*(1-Math.exp(-dt*6)); const duw = punt && cavia ? Math.sign(-(punt.x) || 1) : 1; let som = 0, n = 0;
+  for (const s of stukjes) {
+    const {m,u,basis:b,wortel:w,maat:a,soort} = s; u.gn += (u.g-u.gn)*k; u.ln += (u.l-u.ln)*k; const rek = soort === 'lok' ? u.ln : soort === 'kegel' ? Math.max(.12,u.gn*u.ln) : .55+.45*u.gn*u.ln, dik = 1+pluis*(soort === 'kegel' ? .25 : .22);
+    m.position.copy(b).sub(w).multiplyScalar(rek).add(w); m.position.y = Math.max(-1.2,m.position.y); const ver = m.position.distanceTo(w)+(soort === 'bol' ? .3 : 0);
+    if (wind > .01) { m.position.x += (Math.sin(t*17+s.f)*.09+duw*.3)*ver*wind; m.position.y += (Math.sin(t*21+s.f*2)*.05+.16)*ver*wind; }
+    if (soort === 'kegel') m.scale.set(a.x*dik,a.y*rek,a.z*dik); else m.scale.copy(a).multiplyScalar(Math.max(.001,soort === 'lok' ? u.gn : (.4+.6*u.gn)*(.75+.25*u.ln))*dik);
+    m.visible = soort !== 'lok' || u.gn > .03; if (Math.abs(b.x) < .5 && b.y > .55) { som += Math.min(1.7,u.gn*u.ln); n++; }
+  }
+  const hoog = .7+(hoedY()-.7)*(n ? som/n : 1); for (const g of spul.children) if (g.userData.hoed !== undefined) g.position.y = Math.max(.66,hoog)+g.userData.hoed;
+  los = los.filter(o => { o.v.y -= dt*7; o.m.position.addScaledVector(o.v,dt); o.m.rotation.x += dt*4; o.m.rotation.z += dt*3; if (o.m.position.y > .02) return true; o.v.set(0,0,0); o.m.position.y = .02; o.t += dt; if (o.t < 1.6) return true; T.scene.remove(o.m); return false; });
+  if (hulp3d) { hulp3d.visible = !!punt; if (punt) { hulp3d.position.lerp(punt,1-Math.exp(-dt*22)); hulp3d.userData.beweeg?.(t,bezigMet); } }
+  if (bezigMet && punt) { if (werk === 'fohn') fohn(dt); if (werk === 'groei') spuit(dt); if (werk !== 'schaar') cavia.userData.ogen.scale.y = werk === 'fohn' ? .16 : cavia.userData.ogen.scale.y; }
+}
+function raakHaar(straal, ver) { return stukjes.filter(s => s.m.visible && straal.distanceToPoint(s.m.getWorldPosition(WP)) < ver); }
+function valt(m) { if (los.length > 70) return; const c = new THREE.Mesh(m.geometry,m.material); m.getWorldPosition(c.position); m.getWorldQuaternion(c.quaternion); m.getWorldScale(c.scale); c.castShadow = true; T.scene.add(c); los.push({m:c, v:new THREE.Vector3((Math.random()-.5)*1.6,1+Math.random(),.6+Math.random()*1.2), t:0}); }
+let knipT = 0;
+function schaar(straal) {
+  let raak = false;
+  for (const s of raakHaar(straal,.24)) {
+    if (s.soort === 'lok') { for (const o of stukjes) if (o.lok === s.lok && o.stap >= Math.max(1,s.stap) && o.u.g > .5) { valt(o.m); o.u.g = 0; o.u.gn = 0; raak = true; } }
+    else if (s.u.g*s.u.l > .45) { valt(s.m); s.u.l = 1; s.u.g = .3; raak = true; }
+  }
+  if (raak && performance.now()-knipT > 110) { knipT = performance.now(); knip(); }
+}
+function spuit(dt) {
+  if (!stukjes.length) { keuze.kapsel = kies1(['kuif','krullen','stekels','lang']); bouw('haar'); groei.forEach(u => { u.g = .001; u.gn = 0; }); toonPaneel(); zeg('Er groeit haar!'); return; }
+  spuitT += dt; if (spuitT < .07) return; spuitT = 0; const lokken = new Map(); nevel(punt); toon(5200+Math.random()*900,0,.05,'sawtooth',.012,3000);
+  for (const s of stukjes) { if (s.soort !== 'lok') { if (s.u.g < 1) s.u.g = Math.min(1,s.u.g+.09); else s.u.l = Math.min(s.soort === 'kegel' ? 2 : 1.7,s.u.l+.022); continue; } if (s.u.g < .5 && (!lokken.has(s.lok) || lokken.get(s.lok).stap > s.stap)) lokken.set(s.lok,s); }
+  for (const s of lokken.values()) s.u.g = 1; // elke lok groeit stukje voor stukje aan
+  if (!lokken.size) for (const s of stukjes) if (s.soort === 'lok') s.u.l = Math.min(1.75,s.u.l+.02);
+}
+const deeltjes = [];
+function deeltje(p, v, k, r, d) { if (deeltjes.length > 60 || !T) return; const m = new THREE.Mesh(BOL,mat(k,.4,{transparent:true,opacity:.6})); m.position.copy(p); T.scene.add(m); deeltjes.push({m,v,r,d,t:0}); }
+function nevel(p) { for (let i = 0; i < 3; i++) deeltje(p.clone().add(new THREE.Vector3(-.25,.3,0)),new THREE.Vector3(-p.x*1.3+(Math.random()-.5)*1.4,.2+(Math.random()-.5)*1.2,-1.4),'#c8f7d2',.06+Math.random()*.06,.6); }
+function fohn(dt) { pluis = Math.min(1,pluis+dt*.35); if (Math.random() < .5) deeltje(punt.clone(),new THREE.Vector3(-Math.sign(punt.x || 1)*3.4,(Math.random()-.3)*1.2,-1.6),'#ffffff',.035+Math.random()*.03,.45); }
+function deeltjesStap(dt) { for (let i = deeltjes.length-1; i >= 0; i--) { const d = deeltjes[i]; d.t += dt; d.m.position.addScaledVector(d.v,dt); d.m.scale.setScalar(d.r*(1+d.t*2)*Math.max(.01,1-d.t/d.d)); if (d.t >= d.d) { T.scene.remove(d.m); deeltjes.splice(i,1); } } }
+let ruis; // het blazen van de föhn
+function blaas(aan) {
+  if (!ctx || (!ruis && !aan)) return;
+  if (!ruis) try { const n = ctx.sampleRate, b = ctx.createBuffer(1,n,n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random()*2-1; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); ruis = ctx.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .6; ruis.gain.value = 0; s.connect(f).connect(ruis).connect(ctx.destination); s.start(); } catch { return; }
+  ruis.gain.setTargetAtTime(aan && geluid ? .16 : 0,ctx.currentTime,.12);
+}
+const GEREEDSCHAP = { // naam, plaatje, uitleg, 3D-model
+  schaar:['Knippen','✂️','Veeg met de schaar over het haar.',() => { const g = groep(), m = mat('#dfe6ee',.2,{metalness:.5}), helft = []; for (const x of [-1,1]) { const h = groep(blok(.13,1,.05,.05,m,[0,.5,0]), ring(.17,.055,'#ff5c8a',[x*.1,-.32,0])); h.children[0].geometry = h.children[0].geometry.clone(); g.add(h); helft.push([h,x]); } g.add(bol(.07,'#ffcb3d',[0,.02,.05])); g.rotation.z = .75; g.scale.setScalar(.78); g.userData.beweeg = (t,b) => helft.forEach(([h,x]) => h.rotation.z = x*(b ? .12+.28*Math.abs(Math.sin(t*13)) : .28)); return g; }],
+  fohn:['Föhnen','💨','Houd de föhn bij het haar. Lekker pluizig!',() => { const g = groep(vorm(new THREE.CylinderGeometry(.24,.3,.85,32).rotateZ(Math.PI/2),'#ff7fb6',[.1,0,0]), vorm(new THREE.CylinderGeometry(.2,.24,.22,32).rotateZ(Math.PI/2),'#4a4352',[-.4,0,0]), bol(.3,'#ff7fb6',[.52,0,0]), blok(.22,.8,.22,.09,'#ffffff',[.35,-.55,0]), bol(.06,'#ffcb3d',[.35,-.35,.14])); g.userData.beweeg = (t,b) => { const kant = punt.x < 0 ? -1 : 1; g.scale.x = kant; g.position.x += kant*.02; g.rotation.z = b ? Math.sin(t*40)*.02 : 0; }; return g; }],
+  groei:['Groei\u00admiddel','🧴','Houd ingedrukt en het haar groeit!',() => { const g = groep(cil(.27,.3,.75,'#5fd08a',[0,-.25,0]), cil(.12,.2,.16,'#ffffff',[0,.2,0]), blok(.42,.17,.2,.06,'#ffffff',[-.08,.36,0]), blok(.08,.24,.1,.03,'#ff5c8a',[-.2,.2,0]), bol(.15,'#fff6b8',[0,-.25,.24],[1,1,.4])); g.userData.beweeg = (t,b) => { g.rotation.z = b ? .2+Math.sin(t*30)*.04 : .1; g.scale.x = punt.x < 0 ? -1 : 1; }; return g; }],
+  hand:['Draaien','👋','Veeg om je cavia te draaien.',null]
+};
+function pakOp(k) {
+  werk = k; bezigMet = false; blaas(false); if (hulp3d) T.scene.remove(hulp3d); hulp3d = GEREEDSCHAP[k][3]?.() ?? null; if (hulp3d) { hulp3d.traverse(o => o.castShadow = false); T.scene.add(hulp3d); punt = new THREE.Vector3(1.35,1.5,2); hulp3d.position.copy(punt); }
+  uitleg(GEREEDSCHAP[k][2]);
+}
+function gebruik(e) { const s = T.straal(e), k = (1.75-s.origin.z)/s.direction.z; punt = s.origin.clone().addScaledVector(s.direction,k); if (werk === 'schaar' && bezigMet) { const n = vorigE ? Math.min(12,Math.ceil(Math.hypot(e.clientX-vorigE.clientX,e.clientY-vorigE.clientY)/9)) : 1; for (let i = 1; i <= n; i++) { const f = i/n; schaar(T.straal({clientX:vorigE ? vorigE.clientX+(e.clientX-vorigE.clientX)*f : e.clientX, clientY:vorigE ? vorigE.clientY+(e.clientY-vorigE.clientY)*f : e.clientY})); } vorigE = {clientX:e.clientX,clientY:e.clientY}; } }
+let vorigE = null;
 const piep = () => { toon(1300,0,.1,'sine',.25,1900); toon(1500,.13,.14,'sine',.25,2300); };
 const knip = () => { for (const s of [0,.12,.24]) toon(3200,s,.04,'square',.05,1800); };
 
 function toonPaneel() {
-  const TABS = {kapsel:'Kapsel',kleur:'Kleur',spul:'Versiering'};
+  const TABS = {kapsel:'Kapsel',knip:'Knippen',kleur:'Kleur',spul:'Versiering'};
   document.querySelector('.tabs').innerHTML = Object.entries(TABS).map(([k,t]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('');
   document.querySelector('.tegels').innerHTML = tab === 'kapsel' ? Object.entries(KAPSELS).map(([k,[n]]) => `<button data-k="${k}" aria-pressed="${keuze.kapsel === k}"><img src="${plaat[k]}" alt="">${n}</button>`).join('')
+    : tab === 'knip' ? Object.entries(GEREEDSCHAP).map(([k,[n,p]]) => `<button data-k="${k}" aria-pressed="${werk === k}"><b>${p}</b>${n}</button>`).join('')
     : tab === 'kleur' ? Object.entries(KLEUR).map(([k,c]) => `<button data-k="${k}" aria-pressed="${keuze.kleur === k}"><i class="stip3 ${c ? '' : 'regen'}" style="${c ? `background:${c}` : ''}"></i>${k}</button>`).join('')
     : Object.entries(SPULLEN).map(([k,[n]]) => `<button data-k="${k}" aria-pressed="${keuze.spul.has(k)}"><img src="${plaat[k]}" alt="">${n}</button>`).join('');
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; tikGeluid(); toonPaneel(); });
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; tikGeluid(); pakOp(tab === 'knip' ? 'schaar' : 'hand'); toonPaneel(); });
   document.querySelectorAll('.tegels [data-k]').forEach(b => b.onclick = () => kies(b.dataset.k));
 }
 function kies(k) {
+  if (tab === 'knip') { pakOp(k); tikGeluid(); zeg(GEREEDSCHAP[k][0].replace('\u00ad','')); return toonPaneel(); }
   if (tab === 'kapsel') { keuze.kapsel = k; knip(); bouw('haar'); zeg(k === 'kaal' ? 'Lekker kort.' : KAPSELS[k][0]); }
-  else if (tab === 'kleur') { keuze.kleur = k; if (keuze.kapsel === 'kaal') keuze.kapsel = 'kuif'; toon(500,0,.3,'sine',.2,900); bouw('haar'); zeg(k); }
+  else if (tab === 'kleur') { keuze.kleur = k; const kaal = keuze.kapsel === 'kaal'; if (kaal) keuze.kapsel = 'kuif'; toon(500,0,.3,'sine',.2,900); bouw(kaal ? 'haar' : 'kleur'); /* geknipt haar blijft geknipt */ zeg(k); }
   else { if (keuze.spul.delete(k)) tikGeluid(); else { if (SPULLEN[k][1]) for (const a of [...keuze.spul]) if (SPULLEN[a][1]) keuze.spul.delete(a); keuze.spul.add(k); goedGeluid(); zeg(SPULLEN[k][0]); } bouw('spul'); }
   wilDraai = 0; toonPaneel();
 }
@@ -125,25 +196,26 @@ function maakPlaatjes() {
 }
 function begin(w) {
   wie = w; $('start').hidden = true; $('spel').hidden = false; if (!T) return; T.pas(); if (!plaat.kuif) maakPlaatjes();
-  if (cavia) T.scene.remove(cavia); cavia = cavia3d(w); haar = groep(); spul = groep(); T.scene.add(cavia); keuze = {kapsel:'kaal',kleur:'roze',spul:new Set()}; tab = 'kapsel'; draai = wilDraai = 0; bouw(); toonPaneel(); piep();
-  const n = w === 'boefje' ? 'Boefje' : 'Liefje'; $('teller').textContent = n; uitleg('Kies een kapsel. Veeg om je cavia te draaien.'); zeg(`Hoi, ik ben ${n}. Maak me mooi!`);
+  if (cavia) T.scene.remove(cavia); cavia = cavia3d(w); haar = groep(); spul = groep(); T.scene.add(cavia); keuze = {kapsel:'kaal',kleur:'roze',spul:new Set()}; tab = 'kapsel'; draai = wilDraai = 0; groei = []; pakOp('hand'); bouw('nieuw'); hechtHaar(true); toonPaneel(); piep();
+  const n = w === 'boefje' ? 'Boefje' : 'Liefje'; $('teller').textContent = n; uitleg('Kies een kapsel, of ga zelf knippen!'); zeg(`Hoi, ik ben ${n}. Maak me mooi!`);
 }
-if (T) T.elke = (t,dt) => { if (!cavia) return; leef(cavia,t); draai += (wilDraai-draai)*(1-Math.exp(-dt*9)); cavia.rotation.y = draai; };
+if (T) T.elke = (t,dt) => { if (!cavia) return; leef(cavia,t); draai += (wilDraai-draai)*(1-Math.exp(-dt*9)); cavia.rotation.y = draai; haarStap(t,dt); deeltjesStap(dt); };
 let greep = null;
-$('vak').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; greep = {x:e.clientX, d:wilDraai, ver:0}; try { $('vak').setPointerCapture(e.pointerId); } catch {} });
-$('vak').addEventListener('pointermove', e => { if (greep) { greep.ver = Math.max(greep.ver,Math.abs(e.clientX-greep.x)); wilDraai = greep.d+(e.clientX-greep.x)*.012; } });
-$('vak').addEventListener('pointerup', () => { if (greep && greep.ver < 8 && T) { piep(); T.tween(.45,x => cavia.position.y = Math.sin(x*Math.PI)*.4,null,'recht'); } greep = null; });
-$('vak').addEventListener('pointercancel', () => greep = null);
-$('verras').onclick = () => { keuze = {kapsel:kies1(Object.keys(KAPSELS).slice(1)), kleur:kies1(Object.keys(KLEUR)), spul:new Set(hussel(['strik','bloem','sterren','bril','sjaal']).slice(0,rnd(1,2)))}; if (Math.random() < .5) keuze.spul.add(kies1(['kroon','feesthoed'])); wilDraai = 0; knip(); goedGeluid(); bouw('haar'); toonPaneel(); zeg('Ta-daa!'); };
+$('vak').addEventListener('pointerdown', e => { if (e.target.closest('button') || !T || !cavia) return; if (werk !== 'hand') { bezigMet = true; vorigE = null; try { $('vak').setPointerCapture(e.pointerId); } catch {} gebruik(e); if (werk === 'fohn') { blaas(true); } return; } greep = {x:e.clientX, d:wilDraai, ver:0}; try { $('vak').setPointerCapture(e.pointerId); } catch {} });
+$('vak').addEventListener('pointermove', e => { if (werk !== 'hand') { if (bezigMet || e.pointerType === 'mouse') gebruik(e); return; } if (greep) { greep.ver = Math.max(greep.ver,Math.abs(e.clientX-greep.x)); wilDraai = greep.d+(e.clientX-greep.x)*.012; } });
+$('vak').addEventListener('pointerup', () => { if (bezigMet) { bezigMet = false; blaas(false); return; } if (greep && greep.ver < 8 && T) { piep(); T.tween(.45,x => cavia.position.y = Math.sin(x*Math.PI)*.4,null,'recht'); } greep = null; });
+$('vak').addEventListener('pointercancel', () => { greep = null; bezigMet = false; blaas(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { bezigMet = false; blaas(false); } });
+$('verras').onclick = () => { keuze = {kapsel:kies1(Object.keys(KAPSELS).slice(1)), kleur:kies1(Object.keys(KLEUR)), spul:new Set(hussel(['strik','bloem','sterren','bril','sjaal']).slice(0,rnd(1,2)))}; if (Math.random() < .5) keuze.spul.add(kies1(['kroon','feesthoed'])); wilDraai = 0; pakOp('hand'); if (tab === 'knip') tab = 'kapsel'; knip(); goedGeluid(); bouw('haar'); toonPaneel(); zeg('Ta-daa!'); };
 // ---- Foto's: blijven op dit apparaat ----
 const toonMuur = () => $('muur').innerHTML = lees('kapper-fotos',[]).map(f => `<img src="${f}" alt="Foto">`).join('');
 $('maakFoto').onclick = () => {
-  if (!T) return; wilDraai = draai; T.teken(); const b = T.r.domElement, m = Math.min(b.width,b.height), c = document.createElement('canvas'); c.width = c.height = 420; c.getContext('2d').drawImage(b,(b.width-m)/2,(b.height-m)/2,m,m,0,0,420,420);
+  if (!T) return; wilDraai = draai; if (hulp3d) hulp3d.visible = false; T.teken(); const b = T.r.domElement, m = Math.min(b.width,b.height), c = document.createElement('canvas'); c.width = c.height = 420; c.getContext('2d').drawImage(b,(b.width-m)/2,(b.height-m)/2,m,m,0,0,420,420);
   const f = c.toDataURL('image/jpeg',.8); toon(1800,0,.05,'square',.1); toon(900,.08,.08,'square',.1); $('foto').querySelector('img').src = f; $('foto').hidden = false; zeg('Klik! Wat zie je er mooi uit!');
   const k = document.createElement('canvas'); k.width = k.height = 180; k.getContext('2d').drawImage(c,0,0,180,180); bewaar('kapper-fotos',[k.toDataURL('image/jpeg',.75),...lees('kapper-fotos',[])].slice(0,6)); toonMuur();
 };
 $('foto').querySelector('button').onclick = () => $('foto').hidden = true;
-$('terug').onclick = () => { window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; };
+$('terug').onclick = () => { pakOp('hand'); window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; };
 document.querySelectorAll('[data-wie]').forEach(k => k.onclick = () => begin(k.dataset.wie)); toonMuur();
 </script>
 </body>

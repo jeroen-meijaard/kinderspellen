@@ -1,6 +1,6 @@
 // Eerst het net (zo zie je updates meteen), zonder wifi de bewaarde versie.
 const CACHE = 'kinderspellen';
-const BESTANDEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'samen/basis.css', 'samen/basis.js', 'samen/cavia-boefje.svg', 'samen/cavia-liefje.svg',
+const BESTANDEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'samen/basis.css', 'samen/basis.js', 'samen/cavia-boefje.svg', 'samen/cavia-kapper.svg', 'samen/cavia-liefje.svg',
   'samen/cavia-boefje-boven.svg', 'samen/cavia-liefje-boven.svg',
   'samen/kaart.js', 'samen/kaart-nl.js', 'samen/kaart-europa.js', 'samen/kaartspel.js', 'samen/kaartspel.css',
   'raketrekenen/index.html', 'raketrekenen/icon-192.png', 'doolhof/index.html', 'topografie/index.html', 'europa/index.html', 'helikopter/index.html', 'woordpuzzel/index.html', 'bakkerij/index.html', 'kapper/index.html', 'tandenpoets/index.html', 'samen/three.min.js', 'samen/drie.js', 'samen/drie.css',
