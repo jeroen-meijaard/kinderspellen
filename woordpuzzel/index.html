@@ -60,6 +60,7 @@
   <div id="zoeker"><div id="rooster"></div><div id="lijst"></div></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script>
 // ---- Makkelijk aan te passen: plaatje en klanken, met een spatie tussen elke klank ----
@@ -158,7 +159,7 @@ $('hulp').onclick = () => {
   plek = plek.map((t,i) => t >= 0 && tegels[t] === klanken[i] ? t : -1);
   leg(tegels.findIndex((k,i) => k === klanken[g] && !plek.includes(i)), g);
 };
-function naarStart() { ronde++; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+function naarStart() { ronde++; zwijg(); $('spel').hidden = true; $('start').hidden = false; }
 document.querySelectorAll('[data-spel]').forEach(k => k.onclick = () => begin(k.dataset.spel));
 $('plaatje').onclick = $('lees').onclick = zegWoord; $('terug').onclick = naarStart;
 </script>

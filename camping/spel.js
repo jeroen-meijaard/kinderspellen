@@ -8,8 +8,8 @@ if (T) for (const w of [...KINDEREN,'jonne','fenne']) { P[w] = persoon(w); P[w].
 const vrienden = () => KINDEREN.filter(w => w !== wie), na = (ms,f) => { const r = ronde; setTimeout(() => r === ronde && f(),ms); };
 
 // ---- Hulpjes ----
-function spreek(t, w = null) { const z = $('zegt'); z.textContent = ''; if (w) { const b = document.createElement('b'); b.textContent = MENSEN[w].naam+': '; z.append(b); } z.append(t); z.classList.add('aan'); zegT = Math.max(3.4,t.length*.075); zeg(t); }
-function zegFr(t) { if (!geluid || !window.speechSynthesis) return; const st = speechSynthesis.getVoices().find(s => /^fr/i.test(s.lang)); if (!st) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.voice = st; u.rate = .8; speechSynthesis.speak(u); } // komt na de Nederlandse zin
+function spreek(t, w = null) { const z = $('zegt'); z.textContent = ''; if (w) { const b = document.createElement('b'); b.textContent = MENSEN[w].naam+': '; z.append(b); } const kaal = t.replaceAll('|',''); z.append(kaal); z.classList.add('aan'); zegT = Math.max(3.4,kaal.length*.075); zeg(t); }
+let frT = 0; function zegFr(t) { clearTimeout(frT); if (!geluid || !window.speechSynthesis) return; const st = speechSynthesis.getVoices().find(s => /^fr/i.test(s.lang)); if (!st) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.voice = st; u.rate = .8; const nu = () => { const r = Stem.rest(); if (r > 0) frT = setTimeout(nu,Math.min(300,r*1000+40)); else speechSynthesis.speak(u); }; nu(); } // komt na de Nederlandse zin
 function stand(f, t = '') { $('stand').hidden = f === null; $('stand').firstChild.style.setProperty('--v',f*100+'%'); $('stand').lastChild.textContent = t; }
 function paneel(html, klik) { const p = $('paneel'); $('spel').classList.toggle('smal',!html.includes('tegels')); p.innerHTML = html; p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => klik(b.dataset.k,b)); }
 const uitlegPaneel = t => paneel(`<div class="uitlegtekst">${t}</div>`);
@@ -89,7 +89,7 @@ const GROET = {jonne:['Bonjour! Ga je mee op de trekker?','Er moet nog hout geha
 addEventListener('keydown', e => { if (e.key.startsWith('Arrow') && !$('spel').hidden) { toets.add(e.key); e.preventDefault(); } }); addEventListener('keyup', e => toets.delete(e.key));
 
 // ---- Beginscherm ----
-$('terug').onclick = () => { window.speechSynthesis?.cancel(); if (T && (J || naar)) { if (J) pos = {x:J.plek[0],z:J.plek[1]}; hub(); return; } ronde++; $('spel').hidden = true; $('start').hidden = false; kiesScherm(); };
+$('terug').onclick = () => { zwijg(); if (T && (J || naar)) { if (J) pos = {x:J.plek[0],z:J.plek[1]}; hub(); return; } ronde++; $('spel').hidden = true; $('start').hidden = false; kiesScherm(); };
 let koppen = null;
 function kiesScherm() { koppen ??= plaatjes(KINDEREN.map(w => persoon(w)),{oog:[0,2.55,4],kijk:[0,2.28,0],fov:33,maat:220}); $('wie').innerHTML = KINDEREN.map((w,i) => { const n = lees('camping-'+w,[]).length; return `<button data-w="${w}"><img src="${koppen[i]}" alt="">${MENSEN[w].naam}<i>${n ? '⭐ '+n : ''}</i></button>`; }).join(''); $('wie').querySelectorAll('button').forEach(b => b.onclick = () => begin(b.dataset.w));
   $('hoe').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed',+b.dataset.hoe === lastig); b.onclick = () => { lastig = +b.dataset.hoe; bewaar('camping-lastig',lastig); kiesScherm(); }; }); }

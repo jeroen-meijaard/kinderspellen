@@ -51,6 +51,7 @@
   <div id="paneel"></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/three.min.js"></script>
 <script src="../samen/drie.js"></script>
@@ -111,7 +112,7 @@ function maakPlaatjes() { // voor op de knoppen
 // ---- Bestelling ----
 const TELWOORD = ['nul','een','twee','drie','vier','vijf','zes','zeven','acht'];
 const hoeveel = (s,n) => `${TELWOORD[n]} ${VERSIERING[s][n === 1 ? 0 : 1]}`;
-const zegWens = () => zeg(`Ik wil graag een ${BODEM[wens.bodem][1]} met ${wens.glazuur} glazuur en ${Object.entries(wens.top).map(([s,n]) => hoeveel(s,n)).join(' en ')}.`);
+const zegWens = () => zeg(`Ik wil graag een ${BODEM[wens.bodem][1]}| met ${wens.glazuur} glazuur${Object.entries(wens.top).map(([s,n]) => `| en ${hoeveel(s,n)}`).join('')}.`);
 function begin(n) {
   ronde++; niveau = n; nr = 0; $('start').hidden = true; $('spel').hidden = false; if (!T) return;
   T.pas(); if (!plaat.kers) maakPlaatjes(); dieren = hussel(Object.keys(DIEREN)).slice(0,KLANTEN); if (klant) { T.scene.remove(klant); klant = null; } nieuweKlant();
@@ -150,7 +151,7 @@ function controleer() {
   if (bezig) return; const mis = taart.bodem !== wens.bodem ? ['bodem',`Ik wilde een ${BODEM[wens.bodem][1]}.`] : taart.glazuur !== wens.glazuur ? ['glazuur',`Ik wilde ${wens.glazuur} glazuur.`] : null;
   const tel = s => taart.top.filter(t => t === s).length, fout = Object.keys(VERSIERING).find(s => tel(s) !== (wens.top[s] ?? 0));
   const m = mis ?? (fout ? ['top', wens.top[fout] ? `Ik wilde ${hoeveel(fout,wens.top[fout])}. Nu zijn het er ${TELWOORD[tel(fout)]}.` : `Ik wilde geen ${VERSIERING[fout][1]}.`] : null);
-  if (m) { foutGeluid(); schud(); $('wens').classList.remove('mis'); void $('wens').offsetWidth; $('wens').classList.add('mis'); naarStap(m[0]); uitleg(m[1]); return zeg(m[1]); }
+  if (m) { foutGeluid(); schud(); $('wens').classList.remove('mis'); void $('wens').offsetWidth; $('wens').classList.add('mis'); naarStap(m[0]); uitleg(m[1]); return zeg(m[1].replace('zijn het er ','zijn het er| ')); }
   bezig = true; goedGeluid(); $('paneel').innerHTML = '<div id="som">Mmm, wat een mooie taart!</div>'; zeg('Mmm, wat een mooie taart!'); spring(); const r = ronde; setTimeout(() => { if (r === ronde) { bezig = false; betalen(); } },1900);
 }
 const spring = () => T.tween(.8,x => klant.position.y = KY+Math.abs(Math.sin(x*Math.PI*2))*.45,null,'recht');
@@ -167,7 +168,7 @@ function betalen() {
   else { betaald = kies1([1000,2000]); terug = rnd(2,betaald === 1000 ? 8 : 12)*100+(Math.random() < .4 ? 50 : 0); prijs = betaald-terug; }
   tekenGeld(); zegSom();
 }
-const zegSom = () => zeg(niveau === 'tel' ? `De taart kost ${zegEuro(prijs)}. Tel de munten in de kassa.` : `De taart kost ${zegEuro(prijs)}. De klant geeft ${zegEuro(betaald)}. Hoeveel krijgt de klant terug?`);
+const zegSom = () => zeg(niveau === 'tel' ? `De taart kost| ${zegEuro(prijs)}. Tel de munten in de kassa.` : `De taart kost| ${zegEuro(prijs)}. De klant geeft| ${zegEuro(betaald)}. Hoeveel krijgt de klant terug?`);
 const inKassa = () => geld.reduce((a,b) => a+b,0);
 function tekenGeld() {
   const p = $('paneel'), tel = niveau === 'tel', munten = tel ? [100] : niveau === 'tien' ? [100,200] : [50,100,200,500];
@@ -187,11 +188,11 @@ function reken() {
 }
 $('hulp').onclick = () => {
   if (bezig || !klant) return;
-  if (stap && !$('geld')) { const t = stap === 'top' ? Object.entries(wens.top).map(([s,n]) => hoeveel(s,n)).join(' en ') : stap === 'bodem' ? BODEM[wens.bodem][1] : `${wens.glazuur} glazuur`; const z = `Kies ${t}.`; uitleg(z); return zeg(z); }
-  const z = niveau === 'tel' ? `Leg ${prijs/100} munten van 1 euro in de kassa.` : `Van ${zegEuro(prijs)} naar ${zegEuro(betaald)} is ${zegEuro(terug)}.`; uitleg(z); zeg(z);
+  if (stap && !$('geld')) { const t = stap === 'top' ? Object.entries(wens.top).map(([s,n]) => hoeveel(s,n)).join('| en ') : stap === 'bodem' ? BODEM[wens.bodem][1] : `${wens.glazuur} glazuur`; const z = `Kies| ${t}.`; uitleg(z.replaceAll('|','')); return zeg(z); }
+  const z = niveau === 'tel' ? `Leg ${prijs/100} munten van 1 euro in de kassa.` : `Van ${zegEuro(prijs)}| naar ${zegEuro(betaald)}| is ${zegEuro(terug)}.`; uitleg(z.replaceAll('|','')); zeg(z);
 };
 $('lees').onclick = () => { if (!klant || bezig) return; $('geld') ? zegSom() : zegWens(); };
-function naarStart() { ronde++; bezig = false; window.speechSynthesis?.cancel(); if (klant && T) { T.scene.remove(klant); klant = null; } $('spel').hidden = true; $('start').hidden = false; }
+function naarStart() { ronde++; bezig = false; zwijg(); if (klant && T) { T.scene.remove(klant); klant = null; } $('spel').hidden = true; $('start').hidden = false; }
 document.querySelectorAll('[data-niveau]').forEach(k => k.onclick = () => begin(k.dataset.niveau)); $('terug').onclick = naarStart;
 </script>
 </body>

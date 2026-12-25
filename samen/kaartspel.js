@@ -91,6 +91,6 @@ $('stuk').addEventListener('pointerup', () => {
 });
 $('stuk').addEventListener('pointercancel', () => { greep = null; $('stuk').style.transform = ''; });
 
-function naarStart() { ronde++; nu = null; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+function naarStart() { ronde++; nu = null; zwijg(); $('spel').hidden = true; $('start').hidden = false; }
 document.querySelectorAll('[data-soort]').forEach(k => k.onclick = () => begin(k.dataset.soort, +k.dataset.aantal, 'basis' in k.dataset));
 $('terug').onclick = naarStart; $('hulp').onclick = wijs; $('lees').onclick = leesVoor;

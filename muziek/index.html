@@ -61,6 +61,7 @@
   <div id="paneel"></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/three.min.js"></script>
 <script src="../samen/drie.js"></script>
@@ -183,13 +184,13 @@ function voorbeeld(i) { // een klein stukje muziek op dit instrument
 function raden() { ronde++; nu = null; raadNr = raadGoed = 0; raadRij = hussel(Object.keys(I)).slice(0,6); $('start').hidden = true; $('spel').hidden = false; $('spel').classList.remove('breed'); if (T) T.pas(); raadVraag(); }
 function raadVraag() {
   ronde++; antwoord = raadRij[raadNr]; bezig = false; model.clear(); const q = groep(blok(1.6,1.6,1.6,.25,'#ffc83d',[0,1,0]), ...[0,1,2].map(i => bol(.13,'#5a2f7d',[(i-1)*.4,1,.82]))); model.add(q); $('teller').textContent = `${raadNr+1} / ${raadRij.length}`; const o = hussel([antwoord,...hussel(Object.keys(I).filter(k => k !== antwoord)).slice(0,2)]);
-  $('paneel').innerHTML = `<div id="titel">Welk instrument hoor je?</div><div class="rijtje3"><button class="groot" id="nogeens">👂 Luister</button></div><div id="raadkeuze">${o.map(k => `<button data-k="${k}"><img src="${plaat[k]}" alt="">${I[k][0]}</button>`).join('')}</div>`; uitleg('Luister goed en kies.'); $('nogeens').onclick = () => { window.speechSynthesis?.cancel(); voorbeeld(antwoord); dans = 1; }; const r = ronde; setTimeout(() => { if (r === ronde) { voorbeeld(antwoord); dans = 1.6; } },500); let eerste = true;
+  $('paneel').innerHTML = `<div id="titel">Welk instrument hoor je?</div><div class="rijtje3"><button class="groot" id="nogeens">👂 Luister</button></div><div id="raadkeuze">${o.map(k => `<button data-k="${k}"><img src="${plaat[k]}" alt="">${I[k][0]}</button>`).join('')}</div>`; uitleg('Luister goed en kies.'); $('nogeens').onclick = () => { zwijg(); voorbeeld(antwoord); dans = 1; }; const r = ronde; setTimeout(() => { if (r === ronde) { voorbeeld(antwoord); dans = 1.6; } },500); let eerste = true;
   document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (bezig) return; if (b.dataset.k !== antwoord) { eerste = false; b.style.opacity = .35; foutGeluid(); return zeg(`Dat is niet de ${I[b.dataset.k][0]}. Luister nog eens.`); } bezig = true; if (eerste) raadGoed++; goedGeluid(); zetModel(antwoord); dans = 2; $('titel').innerHTML = `Ja, de ${I[antwoord][0]}!<small>${I[antwoord][3]}</small>`; zeg(`Ja, de ${I[antwoord][0]}! ${I[antwoord][3]}`); const r2 = ronde; setTimeout(() => { if (r2 !== ronde) return; if (++raadNr < raadRij.length) raadVraag(); else feest('👂','Jij hebt goede oren!',`${raadGoed} van de ${raadRij.length} in één keer goed.`,[['Nog een keer',raden],['Stoppen',naarStart]]); },3200); });
 }
 // ---- Lievelings ----
 function toonTop() { maakPlaatjes(); $('start').hidden = true; $('top').hidden = false; const h = lees('muziek-hart',{}), t = lees('muziek-tijd',{}), r = Object.keys(I).filter(k => h[k] || t[k] > 5).sort((a,b) => (h[b] ?? 0)-(h[a] ?? 0) || (t[b] ?? 0)-(t[a] ?? 0)).slice(0,5); $('toplijst').innerHTML = r.length ? r.map((k,i) => `<li><img src="${plaat[k]}" alt=""><span>${i+1}. ${I[k][0]}<small>${t[k] ? (t[k] < 60 ? `${t[k]} seconden gespeeld` : `${Math.round(t[k]/60)} minuten gespeeld`) : 'nog kort gespeeld'}</small></span>${'❤️'.repeat(h[k] ?? 0)}</li>`).join('') : '<li>Speel eerst op een paar instrumenten en geef hartjes.</li>'; if (r[0]) zeg(`Jouw lieveling is de ${I[r[0]][0]}.`); }
 function tegels() { const h = lees('muziek-hart',{}); $('kiezen').innerHTML = Object.keys(I).map(k => `<button data-i="${k}">${plaat[k] ? `<img src="${plaat[k]}" alt="">` : ''}${I[k][0]}<i>${'❤️'.repeat(h[k] ?? 0)}</i></button>`).join(''); document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => open(b.dataset.i)); }
-function naarStart() { bewaarTijd(); losAlles(); ronde++; nu = null; les = null; window.speechSynthesis?.cancel(); $('spel').hidden = $('top').hidden = true; $('start').hidden = false; tegels(); }
+function naarStart() { bewaarTijd(); losAlles(); ronde++; nu = null; les = null; zwijg(); $('spel').hidden = $('top').hidden = true; $('start').hidden = false; tegels(); }
 $('terug').onclick = $('terugTop').onclick = naarStart; $('raden').onclick = raden; $('naarTop').onclick = toonTop; maakPlaatjes(); tegels();
 </script>
 </body>

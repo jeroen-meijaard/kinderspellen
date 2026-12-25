@@ -42,6 +42,7 @@
   <div id="paneel"></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/three.min.js"></script>
 <script src="../samen/drie.js"></script>
@@ -131,7 +132,7 @@ function openVak(i) { sel = i; bezig = false; tikGeluid(); vakBeeld(i); S.vakken
 function winkel() {
   modus = 'winkel'; if (!plaat.leeuw) { const r = Object.keys(D), p = plaatjes(r.map(s => { const g = groep(wild(s)); g.scale.setScalar(s === 'giraf' ? .62 : s === 'olifant' || s === 'zebra' ? .8 : 1); g.rotation.y = -.45; return g; }),{oog:[0,2,6.4],kijk:[0,1,0],fov:27}); r.forEach((k,i) => plaat[k] = p[i]); }
   const al = S.vakken.filter(Boolean).map(v => v.soort); $('paneel').innerHTML = `<div id="vraag">Welk dier komt hier wonen?</div><div class="tegels" id="dieren">${Object.keys(D).map(k => `<button data-d="${k}" class="${D[k][1] > S.munten || al.includes(k) ? 'arm' : ''}"><img src="${plaat[k]}" alt="">${D[k][0].slice(3)}<small>${al.includes(k) ? 'al hier' : `🟡 ${D[k][1]}`}</small></button>`).join('')}</div>`; uitleg('Elk dier kost munten.'); zeg('Welk dier komt hier wonen?');
-  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const k = b.dataset.d; if (al.includes(k)) return zeg(`${D[k][0]} woont hier al.`); if (D[k][1] > S.munten) { foutGeluid(); const z = `Voor ${D[k][0]} heb je ${D[k][1]} munten nodig. Je hebt er ${S.munten}.`; $('vraag').textContent = z; return zeg(z); } dierKeus = k; grondKeus(); });
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const k = b.dataset.d; if (al.includes(k)) return zeg(`${D[k][0]} woont hier al.`); if (D[k][1] > S.munten) { foutGeluid(); const z = `Voor ${D[k][0]} heb je ${D[k][1]} munten nodig. Je hebt er| ${S.munten}.`; $('vraag').textContent = z.replace('|',''); return zeg(z); } dierKeus = k; grondKeus(); });
 }
 function grondKeus() {
   modus = 'grond'; const k = dierKeus, goed = D[k][2]; $('paneel').innerHTML = `<div id="vraag">Waar woont ${D[k][0]} graag?</div><div class="tegels">${hussel(Object.keys(GROND)).map(g => `<button data-g="${g}" style="background:${GROND[g][1]}"><b>${GROND[g][2]}</b>${GROND[g][0]}</button>`).join('')}</div>`; uitleg('Kies de goede ondergrond.'); zeg(`Waar woont ${D[k][0]} graag?`);
@@ -187,8 +188,8 @@ const v0 = $('vak'); let veegt = false; v0.addEventListener('pointerdown', e => 
 v0.addEventListener('pointermove', e => { if (veegt && modus === 'was') sopje(e); }); for (const n of ['pointerup','pointercancel']) v0.addEventListener(n, () => veegt = false);
 
 function begin() { ronde++; $('start').hidden = true; $('spel').hidden = false; if (!T) return; $('paneel').innerHTML = '<div id="vraag">…</div>'; const uur = (Date.now()-(S.tijd ?? Date.now()))/36e5; for (const v of S.vakken) if (v) for (const k of ['eten','schoon','blij']) v[k] = Math.max(Math.min(v[k],35),v[k]-uur*8); park2(true); T.pas(); bouwPark(); parkBeeld(true); zeg(S.vakken.some(Boolean) ? 'Welkom terug! De dieren hebben je gemist.' : 'Welkom in jouw dierentuin! Tik op een geel plusje.'); }
-function naarStart() { ronde++; bewaarS(); sel = -1; bezig = false; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; $('nieuw').hidden = !S.vakken.some(Boolean); }
-$('open').onclick = begin; $('terug').onclick = () => { if (sel < 0) return naarStart(); ronde++; bezig = false; const d = vakken[sel].userData.dier; if (d) { d.userData.vast = d.userData.ren = false; } window.speechSynthesis?.cancel(); tikGeluid(); park2(); };
+function naarStart() { ronde++; bewaarS(); sel = -1; bezig = false; zwijg(); $('spel').hidden = true; $('start').hidden = false; $('nieuw').hidden = !S.vakken.some(Boolean); }
+$('open').onclick = begin; $('terug').onclick = () => { if (sel < 0) return naarStart(); ronde++; bezig = false; const d = vakken[sel].userData.dier; if (d) { d.userData.vast = d.userData.ren = false; } zwijg(); tikGeluid(); park2(); };
 let zeker = false; $('nieuw').onclick = () => { if (!zeker) { zeker = true; $('nieuw').textContent = 'Zeker weten? Alle dieren gaan weg. Tik nog een keer.'; return setTimeout(() => { zeker = false; $('nieuw').textContent = 'Nieuwe dierentuin beginnen'; },4000); } S = nieuwS(); bewaarS(); $('nieuw').hidden = true; zeker = false; $('nieuw').textContent = 'Nieuwe dierentuin beginnen'; begin(); }; $('nieuw').hidden = !S.vakken.some(Boolean);
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('spel').hidden) bewaarS(); });
 </script>

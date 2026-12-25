@@ -61,6 +61,7 @@
   <div id="paneel"><div id="stapTitel"></div><div id="stapTip"></div><div id="balk6"></div><div class="rijtje3" id="knoppen"></div></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/three.min.js"></script>
 <script src="../samen/drie.js"></script>
@@ -237,7 +238,7 @@ if (T) T.elke = (t,dt) => { schuimStap(dt); const nu = performance.now(); dt = M
   if (soort !== 'spel') poetsStap(t,dt); else for (const v of vuil) if (v.userData.beest) v.userData.beest.rotation.z = Math.sin(t*5+v.id)*.25; if (soort === 'camera' && stroom) spiegel(t,dt); };
 
 function toonScherm(s) { for (const n of ['start','eten','spel']) $(n).hidden = n !== s; if (s === 'spel') T?.pas(); }
-function naarStart() { ronde++; bezig = false; stopCamera(); slot?.release?.(); slot = null; window.speechSynthesis?.cancel(); toonScherm('start'); toonBeurten(); }
+function naarStart() { ronde++; bezig = false; stopCamera(); slot?.release?.(); slot = null; zwijg(); toonScherm('start'); toonBeurten(); }
 const toonBorstel = () => document.querySelectorAll('[data-borstel]').forEach(b => b.setAttribute('aria-pressed',b.dataset.borstel === borstelSoort));
 document.querySelectorAll('[data-borstel]').forEach(b => b.onclick = () => { borstelSoort = b.dataset.borstel; bewaar('poets-borstel',borstelSoort); tikGeluid(); toonBorstel(); zeg(elek() ? 'Elektrische borstel' : 'Gewone borstel'); }); toonBorstel();
 $('naarEten').onclick = kiesEten; $('poetsNu').onclick = poetsSpel; $('terug').onclick = $('terugEten').onclick = naarStart; document.querySelectorAll('[data-poets]').forEach(k => k.onclick = () => echtPoetsen(k.dataset.poets)); toonBeurten();

@@ -48,6 +48,7 @@
   <div id="platen"><div class="plaat"></div><div class="plaat"></div></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script>
 // De platen zijn 400 bij 300. Plek: [x, y, grootte]. Deel: een stukje van de tekening met een A- en een B-versie.
@@ -109,7 +110,7 @@ const html = o => { // een dier op zijn plek
   const wat = o.wat.length > 4 && NAAM[o.wat]?.[0] === o.wat[0].toUpperCase() ? `<img src="../samen/cavia-${o.wat}.svg" alt="">` : o.wat;
   return `<span class="d" style="left:${o.x/4}%;top:${o.y/3}%;font-size:calc(var(--s)*${o.g});${o.kleur ? 'filter:hue-rotate(150deg) saturate(1.3);' : ''}transform:translate(-50%,-50%) scaleX(${o.om ? -1 : 1})">${wat}</span>`;
 };
-const Zin = (w, rest) => { const n = NAAM[w]; return n[0].toUpperCase() + n.slice(1) + rest; };
+const Zin = (w, rest) => { const n = NAAM[w]; return n[0].toUpperCase() + n.slice(1) + '|' + rest; };
 function maakVerschil(o, vrij, nr) { // geeft een andere versie van dit dier, of null
   const kan = ['weg','ander'];
   if (o.g < 60) kan.push('groter');
@@ -117,7 +118,7 @@ function maakVerschil(o, vrij, nr) { // geeft een andere versie van dit dier, of
   if (aantal > 3 && DRAAIT.has(o.wat)) kan.push('om');
   const s = kies1(kan), b = {...o};
   if (s === 'weg') return {b:null, zin:Zin(o.wat,' is weg!')};
-  if (s === 'ander') { const w = plaat.dubbel && plaat.dieren.includes(o.wat) ? plaat.dieren.find(d => d !== o.wat) : vrij[o.soort].pop(); if (!w) return {b:null, zin:Zin(o.wat,' is weg!')}; b.wat = w; return {b, zin:`${Zin(o.wat,'')} is nu ${NAAM[w]}!`}; }
+  if (s === 'ander') { const w = plaat.dubbel && plaat.dieren.includes(o.wat) ? plaat.dieren.find(d => d !== o.wat) : vrij[o.soort].pop(); if (!w) return {b:null, zin:Zin(o.wat,' is weg!')}; b.wat = w; return {b, zin:Zin(o.wat,` is nu ${NAAM[w]}!`)}; }
   if (s === 'groter') { b.g = o.g*(aantal > 5 ? 1.4 : 1.6); return {b, zin:Zin(o.wat,' is niet even groot!')}; }
   if (s === 'kleur') { b.kleur = true; return {b, zin:Zin(o.wat,' heeft een andere kleur!')}; }
   b.om = !o.om; return {b, zin:Zin(o.wat,' kijkt de andere kant op!')};
@@ -157,7 +158,7 @@ platen.forEach(p => p.addEventListener('click', e => {
   const af = v => Math.hypot(v.x-x,v.y-y), v = verschillen.filter(v => af(v) < Math.max(30,v.r+6)).sort((a,b) => af(a)-af(b));
   const t = v.find(v => !v.af);
   if (!t) { if (v.length) return; foutGeluid(); const m = document.createElement('i'); m.className = 'mis'; m.textContent = '✕'; m.style.cssText = `left:${x/4}%;top:${y/3}%`; p.append(m); setTimeout(() => m.remove(), 800); return; }
-  t.af = true; document.querySelectorAll('.tip').forEach(e => e.remove()); ring(t); teller(); goedGeluid(); uitleg(t.zin); zeg(t.zin);
+  t.af = true; document.querySelectorAll('.tip').forEach(e => e.remove()); ring(t); teller(); goedGeluid(); uitleg(t.zin.replace('|','')); zeg(t.zin);
   clearTimeout(tekstTimer); const n = ronde;
   if (verschillen.every(v => v.af)) { klaar = true; setTimeout(() => { if (n === ronde) feest('🔍', 'Alle verschillen gevonden!', '', [['Nog een plaat', () => begin(aantal)], ['Stoppen', naarStart]]); }, 2200); }
   else tekstTimer = setTimeout(() => { if (n === ronde) uitleg('Zoek wat anders is en tik erop.'); }, 4000);
@@ -166,7 +167,7 @@ $('hulp').onclick = () => {
   const v = verschillen.find(v => !v.af); if (klaar || !v || document.querySelector('.tip')) return;
   const e = ring(v,'tip'); setTimeout(() => e.forEach(i => i.remove()), 2600);
 };
-function naarStart() { ronde++; clearTimeout(tekstTimer); window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+function naarStart() { ronde++; clearTimeout(tekstTimer); zwijg(); $('spel').hidden = true; $('start').hidden = false; }
 document.querySelectorAll('[data-n]').forEach(k => k.onclick = () => begin(+k.dataset.n));
 $('terug').onclick = naarStart;
 </script>

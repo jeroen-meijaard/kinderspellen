@@ -298,7 +298,7 @@ function gejuich() {
 // ---- Schermen ----
 const anders = (a, b) => [1,3,5].reduce((s,i) => s+Math.abs(parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16)),0) > 170; // shirts moeten goed te onderscheiden zijn
 function toonScherm(s) { for (const n of ['start','kies','schema','spel']) $(n).hidden = n !== s; }
-function naarStart() { ronde++; fase = 'uit'; cancelAnimationFrame(beeld); window.speechSynthesis?.cancel(); toonScherm('start'); toonBekers(); }
+function naarStart() { ronde++; fase = 'uit'; cancelAnimationFrame(beeld); zwijg(); toonScherm('start'); toonBekers(); }
 const toonBekers = () => { const n = lees(BEKERS,0); $('bekers').textContent = n ? '🏆'.repeat(Math.min(n,8)) + (n > 8 ? ` ${n}` : '') : ''; };
 const BEKERS = VRIJ ? 'vrijetrap-bekers' : 'voetbal-bekers';
 function plaatje(l, m) { const c = document.createElement('canvas'); c.width = c.height = m; const x = c.getContext('2d'); x.translate(m/2,m*.54); x.scale(m/56,m/56); shirt(x,l); return c; }
@@ -311,7 +311,7 @@ function nieuwToernooi(land) {
 function toonSchema() {
   toonScherm('schema'); const n = RONDES[cup.ronde].naam; $('schemaTitel').textContent = n;
   $('duels').replaceChildren(...cup.duels.map(([a,b],i) => { const d = document.createElement('div'); d.className = i ? 'duel' : 'duel mij'; const t = l => { const s = document.createElement('span'); s.append(plaatje(l,120), `${l.vlag} ${l.naam}`); return s; }; const m = document.createElement('b'); m.textContent = '–'; d.append(t(a),m,t(b)); return d; }));
-  zeg(`${n}. ${cup.land.naam} tegen ${cup.duels[0][1].naam}.`);
+  zeg(`${n}. ${cup.land.naam}| tegen ${cup.duels[0][1].naam}.`);
 }
 function speelRonde() {
   const [a,b] = cup.duels[0], wit = anders('#ffffff',a.k1) ? '#ffffff' : '#2b3150';

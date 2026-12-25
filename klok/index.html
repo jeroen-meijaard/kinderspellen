@@ -49,6 +49,7 @@
   <div id="paneel"></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/three.min.js"></script>
 <script src="../samen/drie.js"></script>
@@ -105,7 +106,7 @@ function vraag() {
   else { tijd = t; const st = STAP[niveau], opt = new Set([t]); const mis = niveau === 'heel' ? [t+60,t-60,t+120] : niveau === 'half' ? [t+60,t-60,t+30] : [t+30,t+60,t-60,t+st*2,t-st]; for (const m of hussel(mis)) if (opt.size < 3) opt.add(m); $('paneel').innerHTML = `<div id="vraag">${p} ${wat}.<br>Hoe laat is het?</div><div class="antwoorden">${hussel([...opt]).map(o => `<button data-t="${o}">${tekst(o)}${niveau === 'heel' ? '' : `<small>${cijfers(((o-60)%720+720)%720+60)}</small>`}</button>`).join('')}</div>`; document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => kies(b)); uitleg('Kijk goed naar de klok en kies de tijd.'); }
   zegVraag();
 }
-const zegVraag = () => { const wat = DAG[plan[nr].i][1]; zeg(soort === 'zet' ? `${wat}. Zet de klok op ${tekst(doel)}.` : `${wat}. Hoe laat is het?`); };
+const zegVraag = () => { const wat = DAG[plan[nr].i][1]; zeg(soort === 'zet' ? `${wat}. Zet de klok op| ${tekst(doel)}.` : `${wat}. Hoe laat is het?`); };
 const gelijk = (a,b) => ((a-b)%720+720)%720 === 0;
 function hint(t) { // waar horen de wijzers?
   const m = t%60, h = Math.floor(t/60); if (!m) return `De grote wijzer staat op de 12. De kleine wijzer wijst naar de ${(h+11)%12+1}.`;
@@ -113,12 +114,12 @@ function hint(t) { // waar horen de wijzers?
   if (m === 15) return `Kwart over: de grote wijzer staat op de 3. De kleine wijzer is net voorbij de ${(h+11)%12+1}.`; if (m === 45) return `Kwart voor: de grote wijzer staat op de 9. De kleine wijzer is bijna bij de ${h%12+1}.`;
   return `De grote wijzer staat op de ${m/5}. Elk cijfer is vijf minuten. De kleine wijzer staat tussen de ${(h+11)%12+1} en de ${h%12+1}.`;
 }
-function mis(t) { eerste = false; foutGeluid(); T.tween(.6,x => jongens.forEach((j,i) => j.rotation.z = Math.sin(x*Math.PI*4+i)*.09*(1-x)),null,'recht'); const z = kies1(['Oeps, de deur is nog dicht!','Hé, er is nog niemand!','Hihi, dat klopt niet helemaal.']); $('vraag').querySelector('small')?.remove(); $('vraag').insertAdjacentHTML('beforeend',`<small>${z} ${t}</small>`); zeg(`${z} ${t}`); }
-function kijkNa() { if (bezig) return; if (!gelijk(Math.round(tijd),doel)) { const zelfdeMin = ((tijd-doel)%60+60)%60 === 0; return mis(zelfdeMin || niveau === 'heel' ? `Jij hebt ${tekst(((Math.round(tijd)%720)+720)%720)}. ${hint(doel)}` : hint(doel)); } juist(); }
+function mis(t) { eerste = false; foutGeluid(); T.tween(.6,x => jongens.forEach((j,i) => j.rotation.z = Math.sin(x*Math.PI*4+i)*.09*(1-x)),null,'recht'); const z = kies1(['Oeps, de deur is nog dicht!','Hé, er is nog niemand!','Hihi, dat klopt niet helemaal.']); $('vraag').querySelector('small')?.remove(); $('vraag').insertAdjacentHTML('beforeend',`<small>${z} ${t.replaceAll('|','')}</small>`); zeg(`${z} ${t}`); }
+function kijkNa() { if (bezig) return; if (!gelijk(Math.round(tijd),doel)) { const zelfdeMin = ((tijd-doel)%60+60)%60 === 0; return mis(zelfdeMin || niveau === 'heel' ? `Jij hebt| ${tekst(((Math.round(tijd)%720)+720)%720)}. ${hint(doel)}` : hint(doel)); } juist(); }
 function kies(b) { if (bezig) return; if (+b.dataset.t !== doel) { b.style.opacity = .35; b.disabled = true; return mis(hint(doel)); } juist(); }
 function juist() {
   bezig = true; if (eerste) goed++; goedGeluid(); const h = ((Math.floor(doel/60)+11)%12)+1; for (let i = 0; i < (doel%60 ? 1 : Math.min(h,12)); i++) toon(660,.5+i*.32,.5,'sine',.13,655); // de klok slaat
-  $('paneel').innerHTML = `<div id="vraag">Goed zo!<em>${tekst(doel)}</em></div>`; zeg(`Goed zo! Het is ${tekst(doel)}.`); uitleg('Fietsen maar!'); const r = ronde; T.tween(1.4,x => bord.position.x = 2-9*x,null,'inuit'); rijd = 2.6; for (const t of [.2,.33]) toon(2350,t,.22,'triangle',.12);
+  $('paneel').innerHTML = `<div id="vraag">Goed zo!<em>${tekst(doel)}</em></div>`; zeg(`Goed zo! Het is| ${tekst(doel)}.`); uitleg('Fietsen maar!'); const r = ronde; T.tween(1.4,x => bord.position.x = 2-9*x,null,'inuit'); rijd = 2.6; for (const t of [.2,.33]) toon(2350,t,.22,'triangle',.12);
   setTimeout(() => { if (r !== ronde) return; if (++nr < plan.length) return vraag(); bewaar(`klok-${niveau}`,Math.max(lees(`klok-${niveau}`,0),goed)); feest('🕗','De dag is klaar!',`${goed} van de ${RONDES} in één keer goed.`,[['Nieuwe dag',() => begin(niveau)],['Stoppen',naarStart]]); },2800);
 }
 // ---- Slepen aan de wijzers ----
@@ -134,7 +135,7 @@ function trek(p) {
 vak.addEventListener('pointermove', e => { if (sleep) trek(hoekVan(e)); }); for (const n of ['pointerup','pointercancel']) vak.addEventListener(n, () => sleep = null);
 $('hulp').onclick = () => { if (bezig) return; const h = hint(doel); if (soort === 'zet') { $('vraag').querySelector('small')?.remove(); $('vraag').insertAdjacentHTML('beforeend',`<small>${h}</small>`); } else uitleg('De kleine rode wijzer is het uur. De grote blauwe zijn de minuten.'); zeg(soort === 'zet' ? h : 'De kleine rode wijzer is het uur. De grote blauwe wijzer zijn de minuten.'); };
 $('lees').onclick = () => { if (!bezig) zegVraag(); };
-function naarStart() { ronde++; bezig = true; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+function naarStart() { ronde++; bezig = true; zwijg(); $('spel').hidden = true; $('start').hidden = false; }
 document.querySelectorAll('[data-niveau]').forEach(k => k.onclick = () => begin(k.dataset.niveau)); $('terug').onclick = naarStart;
 </script>
 </body>

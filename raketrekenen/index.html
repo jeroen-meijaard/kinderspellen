@@ -144,6 +144,7 @@ h2{font-size:clamp(32px,8vmin,60px);line-height:1.1}
   <button class="rond" id="naarstart" aria-label="Terug naar het begin"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/></svg></button>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script>
 // ---- Makkelijk aan te passen ----
 const BRANDSTOF = 10; // goede antwoorden per lancering
@@ -188,7 +189,7 @@ function wekGeluid() { // moet vanuit een tik komen
   } catch {}
 }
 for (const e of ['touchend','click','keydown']) document.addEventListener(e, wekGeluid, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stopRaket(); stil?.pause(); window.speechSynthesis?.cancel(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopRaket(); stil?.pause(); zwijg(); } });
 function toon(f, start, duur, soort='triangle', vol=.3, naar=f) {
   if (!geluid || !ctx) return;
   if (ctx.state !== 'running') { ctx.resume().then(() => ctx.state === 'running' && toon(f,start,duur,soort,vol,naar)).catch(() => {}); return; }
@@ -240,7 +241,12 @@ function besteStem(stemmen) {
   const punten = s => (/premium|enhanced|verbeterd|natural|neural|google/i.test(s.name + s.voiceURI) ? 2 : 0) + (/^nl[-_]NL/i.test(s.lang) ? 1 : 0);
   return stemmen.filter(s => /^nl/i.test(s.lang)).sort((a,b) => punten(b)-punten(a))[0];
 }
-function zeg(tekst) {
+function zeg(tekst) { // eerst de ingesproken stem, anders de stem van het apparaat
+  if (!geluid) return;
+  window.speechSynthesis?.cancel(); const kaal = tekst.replaceAll('|','');
+  if (!Stem.zeg(tekst,ctx,() => zegApparaat(kaal))) zegApparaat(kaal);
+}
+function zegApparaat(tekst) {
   if (!geluid || !window.speechSynthesis) return;
   const stemmen = speechSynthesis.getVoices(), nl = besteStem(stemmen);
   if (stemmen.length && !nl) return; // geen Nederlandse stem: liever stil
@@ -255,7 +261,7 @@ function toonScherm(naam) {
   document.body.classList.toggle('weg', naam === 'aankomst');
 }
 function naarStart() {
-  ronde++; window.speechSynthesis?.cancel(); stopRaket();
+  ronde++; zwijg(); stopRaket();
   const n = Math.min(reizen, PLANETEN.length);
   $('verzameld').innerHTML = PLANETEN.map(([,k],i) => `<span class="mini ${i<n?'':'leeg'}" style="background:${k}"></span>`).join('');
   $('verzameld').setAttribute('aria-label', `${n} van de ${PLANETEN.length} planeten bezocht`);
@@ -323,7 +329,7 @@ function nieuweVraag() {
   leesVoor();
 }
 function leesVoor() {
-  zeg(niveau === 'tellen' ? 'Hoeveel stippen zie je?' : vraag.open ? `${vraag.a} plus hoeveel is ${vraag.open}?` : `Hoeveel is ${vraag.a} ${vraag.op === '+' ? 'plus' : 'min'} ${vraag.b}?`);
+  zeg(niveau === 'tellen' ? 'Hoeveel stippen zie je?' : vraag.open ? `${vraag.a} plus hoeveel| is ${vraag.open}?` : `Hoeveel is ${vraag.a}| ${vraag.op === '+' ? 'plus' : 'min'} ${vraag.b}?`);
 }
 function stippen() {
   const {a,b,op} = vraag;
@@ -381,7 +387,7 @@ $('verder').onclick = () => begin(niveau);
 $('hulp').onclick = () => { if (!bezig) $('stippen').innerHTML ? $('stippen').innerHTML = '' : stippen(); };
 $('lees').onclick = leesVoor;
 const zetGeluid = () => { $('geluid').classList.toggle('uit', !geluid); $('geluid').setAttribute('aria-pressed', geluid); };
-$('geluid').onclick = () => { geluid = !geluid; bewaar('raket-geluid', geluid); zetGeluid(); if (geluid) { wekGeluid(); toon(660,0,.15); toon(880,.14,.3); zeg('Geluid aan'); } else { stil?.pause(); window.speechSynthesis?.cancel(); stopRaket(); } };
+$('geluid').onclick = () => { geluid = !geluid; bewaar('raket-geluid', geluid); zetGeluid(); if (geluid) { wekGeluid(); toon(660,0,.15); toon(880,.14,.3); zeg('Geluid aan'); } else { stil?.pause(); zwijg(); stopRaket(); } };
 zetGeluid(); naarStart();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

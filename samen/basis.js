@@ -40,7 +40,7 @@ function wekGeluid() { // moet vanuit een tik komen
   try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch {}
 }
 for (const e of ['touchend','click','keydown']) document.addEventListener(e, wekGeluid, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stil?.pause(); window.speechSynthesis?.cancel(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stil?.pause(); zwijg(); } });
 function toon(f, start, duur, soort='triangle', vol=.3, naar=f) {
   if (!geluid || !ctx || ctx.state !== 'running') return;
   try {
@@ -59,7 +59,12 @@ function besteStem(stemmen) {
   const punten = s => (/premium|enhanced|verbeterd|natural|neural|google/i.test(s.name + s.voiceURI) ? 2 : 0) + (/^nl[-_]NL/i.test(s.lang) ? 1 : 0);
   return stemmen.filter(s => /^nl/i.test(s.lang)).sort((a,b) => punten(b)-punten(a))[0];
 }
-function zeg(tekst) {
+function zeg(tekst) { // eerst de ingesproken stem, anders de stem van het apparaat
+  if (!geluid) return;
+  window.speechSynthesis?.cancel(); const kaal = tekst.replaceAll('|','');
+  if (!Stem.zeg(tekst,ctx,() => zegApparaat(kaal))) zegApparaat(kaal);
+}
+function zegApparaat(tekst) {
   if (!geluid || !window.speechSynthesis) return;
   const stemmen = speechSynthesis.getVoices(), nl = besteStem(stemmen);
   if (stemmen.length && !nl) return; // geen Nederlandse stem: liever stil
@@ -75,7 +80,7 @@ if (geluidKnop) {
   const zet = () => { geluidKnop.classList.toggle('uit', !geluid); geluidKnop.setAttribute('aria-pressed', geluid); };
   geluidKnop.onclick = () => {
     geluid = !geluid; bewaar('raket-geluid', geluid); zet();
-    if (geluid) { wekGeluid(); goedGeluid(); zeg('Geluid aan'); } else { stil?.pause(); window.speechSynthesis?.cancel(); }
+    if (geluid) { wekGeluid(); goedGeluid(); zeg('Geluid aan'); } else { stil?.pause(); zwijg(); }
   };
   zet();
 }

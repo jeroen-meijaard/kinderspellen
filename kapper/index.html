@@ -46,6 +46,7 @@
 </main>
 <div id="foto" hidden><img alt="Foto van je cavia"><button class="groot">Mooi!</button></div>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/three.min.js"></script>
 <script src="../samen/drie.js"></script>
@@ -215,7 +216,7 @@ $('maakFoto').onclick = () => {
   const k = document.createElement('canvas'); k.width = k.height = 180; k.getContext('2d').drawImage(c,0,0,180,180); bewaar('kapper-fotos',[k.toDataURL('image/jpeg',.75),...lees('kapper-fotos',[])].slice(0,6)); toonMuur();
 };
 $('foto').querySelector('button').onclick = () => $('foto').hidden = true;
-$('terug').onclick = () => { pakOp('hand'); window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; };
+$('terug').onclick = () => { pakOp('hand'); zwijg(); $('spel').hidden = true; $('start').hidden = false; };
 document.querySelectorAll('[data-wie]').forEach(k => k.onclick = () => begin(k.dataset.wie)); toonMuur();
 </script>
 </body>

@@ -98,6 +98,7 @@
   <div id="knoppen" hidden><button class="groot" id="leeg">Leeg</button><button class="groot" id="speel">Spelen</button></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script>
 // ---- Makkelijk aan te passen: breedte en hoogte in gangen ----
@@ -201,7 +202,7 @@ function stap() {
     feest(duo[4], `${duo[2]} heeft ${duo[3]} gevonden!`, gepakt ? `Je hebt ${gepakt} ${gepakt === 1 ? 'ster' : 'sterren'}!` : '', [...knoppen, ['Stoppen', naarStart]]);
   }
 }
-function naarStart() { stop(); window.speechSynthesis?.cancel(); toonScherm('start'); }
+function naarStart() { stop(); zwijg(); toonScherm('start'); }
 
 // ---- Zelf bouwen ----
 function bouw() {
@@ -315,7 +316,7 @@ function begin2() {
   spelers = [...document.querySelectorAll('.helft')].map((vak,i) => speler(vak, DUO[i], maten[i], klaar));
   zeg('Breng Boefje naar de sla, en Liefje naar de wortel.');
 }
-function naarKeuze() { stopSamen(); window.speechSynthesis?.cancel(); toonKeuze(); toonScherm('kies2'); }
+function naarKeuze() { stopSamen(); zwijg(); toonKeuze(); toonScherm('kies2'); }
 $('tweeen').onclick = () => { naarKeuze(); goedGeluid(); zeg('Samen spelen'); };
 $('terug2').onclick = () => toonScherm('wie'); $('start2').onclick = begin2; $('stop2').onclick = naarKeuze;
 document.addEventListener('keydown', e => { // op een laptop: Boefje met WASD, Liefje met de pijltjes
@@ -328,7 +329,7 @@ document.querySelectorAll('[data-wie]').forEach(k => k.onclick = () => {
   duo = DUO[k.dataset.wie]; document.querySelectorAll('.duo').forEach(b => b.innerHTML = `${duo[4]} ${duo[1]}`);
   toonScherm('start'); goedGeluid(); zeg(duo[2]);
 });
-$('anders').onclick = () => { window.speechSynthesis?.cancel(); toonScherm('wie'); };
+$('anders').onclick = () => { zwijg(); toonScherm('wie'); };
 $('zelf').onclick = bouw; $('terug').onclick = naarStart;
 </script>
 </body>

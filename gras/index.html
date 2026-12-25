@@ -38,6 +38,7 @@
   </div></div>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/three.min.js"></script>
 <script src="../samen/drie.js"></script>
@@ -128,7 +129,7 @@ if (T) T.elke = (t,dt) => {
 const v = $('vak'), wijs = e => { const s = T.straal(e), k = -s.origin.y/s.direction.y; doel = {x:s.origin.x+s.direction.x*k, z:s.origin.z+s.direction.z*k}; };
 v.addEventListener('pointerdown', e => { if (!bezig) return; try { v.setPointerCapture(e.pointerId); } catch {} wijsE = {clientX:e.clientX,clientY:e.clientY}; }); v.addEventListener('pointermove', e => { if (wijsE) wijsE = {clientX:e.clientX,clientY:e.clientY}; }); for (const n of ['pointerup','pointercancel']) v.addEventListener(n, () => { wijsE = null; doel = null; });
 addEventListener('keydown', e => { if (e.key.startsWith('Arrow') && !$('spel').hidden) { toets.add(e.key); e.preventDefault(); } }); addEventListener('keyup', e => toets.delete(e.key));
-function naarStart() { ronde++; bezig = false; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+function naarStart() { ronde++; bezig = false; zwijg(); $('spel').hidden = true; $('start').hidden = false; }
 document.querySelectorAll('[data-wie]').forEach(k => k.onclick = () => begin(k.dataset.wie,0)); $('terug').onclick = naarStart;
 </script>
 </body>

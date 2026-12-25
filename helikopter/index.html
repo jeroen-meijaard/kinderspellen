@@ -51,6 +51,7 @@
   <button class="groot" id="land" hidden>Landen</button>
 </main>
 
+<script src="../samen/stem.js"></script>
 <script src="../samen/basis.js"></script>
 <script src="../samen/kaart.js"></script>
 <script src="../samen/kaart-nl.js"></script>
@@ -118,7 +119,7 @@ function volgende() {
   $('teller').textContent = `${aantal} / ${PER_RONDE}`; zet(doel.lading, doel.tekst); zeg(doel.tekst);
 }
 function zet(plaatje, tekst) { $('missie').children[0].textContent = plaatje; $('missie').children[1].textContent = tekst; }
-function naarStart() { ronde++; bezig = true; vinger = null; cancelAnimationFrame(beeld); motor(0); window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+function naarStart() { ronde++; bezig = true; vinger = null; cancelAnimationFrame(beeld); motor(0); zwijg(); $('spel').hidden = true; $('start').hidden = false; }
 
 function richting() { // naar het doel, in woorden
   const dx = doel.xy[0]-h.x, dy = doel.xy[1]-h.y, a = Math.abs(dx), b = Math.abs(dy);

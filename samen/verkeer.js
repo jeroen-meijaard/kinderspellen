@@ -187,7 +187,7 @@ const waarde = (x,q) => typeof x === 'function' ? x(q) : x;
 const paneel = $('paneel');
 function toonRit(t) { paneel.innerHTML = `<div id="vraag">${t}</div><div class="rijtje3"><button class="groot" id="belKnop">🔔 Tring!</button></div><div id="weg"><i></i><span>🚲</span></div>`; $('belKnop').onclick = bel; }
 async function start(w) {
-  if (!T) return; const r = ++ronde; wie = w; s = 1; v = 0; doel = null; volger = null; camZij = 0; nr = 0; sterren = 0; geleerd = []; fase = 'rit'; $('start').hidden = $('borden').hidden = true; $('spel').hidden = false; window.speechSynthesis?.cancel();
+  if (!T) return; const r = ++ronde; wie = w; s = 1; v = 0; doel = null; volger = null; camZij = 0; nr = 0; sterren = 0; geleerd = []; fase = 'rit'; $('start').hidden = $('borden').hidden = true; $('spel').hidden = false; zwijg();
   if (ik) T.scene.remove(ik); if (spul) T.scene.remove(spul); spul = groep(); T.scene.add(spul); ik = fietser(w); ik.scale.setScalar(w === 'mats' ? .58 : .62); T.scene.add(ik);
   punten = W.punten.filter(p => !p.voor || p.voor === w).map(p => ({...p, s:p.op === undefined ? 2 : R.zoek(p.op)-(p.terug ?? 0)})); punten.forEach(p => SOORT[p.soort].bouw(p)); T.elke(performance.now()/1000,.016,true); T.pas(); toonRit('Daar gaan we!'); uitleg('Kijk goed naar de borden en de weg.');
   for (const q of punten) {
@@ -200,17 +200,17 @@ async function start(w) {
 async function situatie(q, S) {
   let eerste = true; const goedNr = S.juist ? S.juist(q) : 0, vraag = waarde(S.vraag,q);
   for (;;) {
-    const k = await hier2(vraagKeuze(S,vraag,q)); window.speechSynthesis?.cancel();
+    const k = await hier2(vraagKeuze(S,vraag,q)); zwijg();
     if (k === goedNr) { if (eerste) { sterren++; geleerd.push(q.soort); } goedGeluid(); paneel.innerHTML = `${kaartje(S)}<div id="vraag" class="goed">Goed zo!<small>${waarde(S.uitleg,q)}</small></div>`; uitleg('Zo hoort het!'); $('teller').textContent = `⭐ ${sterren}`; await S.goed(q); return; }
     eerste = false; const terug = s; paneel.innerHTML = '<div id="vraag">O jee…</div>'; const herstel = await S.fout(q); const g = waarde(S.grap,q), u = waarde(S.uitleg,q);
     paneel.innerHTML = `${kaartje(S)}<div id="vraag" class="mis">${g}<small>${u}</small></div><div class="rijtje3"><button class="groot" id="opnieuw">Probeer opnieuw</button></div>`; uitleg('Niemand heeft pijn. Nog een keer!'); zeg(`${g} ${u}`);
-    await hier2(new Promise(k => $('opnieuw').onclick = k)); window.speechSynthesis?.cancel(); toon(900,0,.5,'sine',.12,300); herstel?.(); const van = s; doel = null; await beweeg(.7,t => s = van+(terug-van)*t,'inuit');
+    await hier2(new Promise(k => $('opnieuw').onclick = k)); zwijg(); toon(900,0,.5,'sine',.12,300); herstel?.(); const van = s; doel = null; await beweeg(.7,t => s = van+(terug-van)*t,'inuit');
   }
 }
 const hier2 = async p => { const r = ronde, x = await p; if (r !== ronde) await nooit; return x; };
 const kaartje = S => S.bord ? `<img class="bordje" src="${bordBeeld(S.bord)}" alt="${BORDEN[S.bord][0]}">` : '';
 function vraagKeuze(S, vraag, q) {
-  return new Promise(klaar => { const o = S.vast ? [0,1] : hussel([0,1]); paneel.innerHTML = `${kaartje(S)}<div id="vraag">${vraag}</div><div class="opties">${o.map(i => `<button data-o="${i}"><b>${S.keuzes[i][0]}</b>${S.keuzes[i][1]}</button>`).join('')}</div>`; uitleg('Tik op wat je zou doen.'); zeg(`${vraag} ${o.map(i => S.keuzes[i][1]).join(', of ')}?`); $('lees').onclick = () => zeg(vraag); paneel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { tikGeluid(); klaar(+b.dataset.o); }); });
+  return new Promise(klaar => { const o = S.vast ? [0,1] : hussel([0,1]); paneel.innerHTML = `${kaartje(S)}<div id="vraag">${vraag}</div><div class="opties">${o.map(i => `<button data-o="${i}"><b>${S.keuzes[i][0]}</b>${S.keuzes[i][1]}</button>`).join('')}</div>`; uitleg('Tik op wat je zou doen.'); zeg(`${vraag} ${o.map(i => S.keuzes[i][1]).join('|, of ')}?`); $('lees').onclick = () => zeg(vraag); paneel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { tikGeluid(); klaar(+b.dataset.o); }); });
 }
 const O = new THREE.Vector3(), K = new THREE.Vector3(); let zij = 0, camS = 0;
 if (T) T.elke = (t, dt, direct) => {
@@ -229,7 +229,7 @@ function licht2(x, z) { x = Math.round(x/2)*2; z = Math.round(z/2)*2; zon.positi
 if (T && W.namen) R.zoekt = new Map(W.namen.map(([x,z,n]) => [n,R.zoek([x,z])]));
 
 // ---- Beginscherm ----
-function naarStart() { ronde++; fase = ''; doel = null; window.speechSynthesis?.cancel(); if (ik && T) { T.scene.remove(ik); ik = null; } $('spel').hidden = $('borden').hidden = true; $('start').hidden = false; toonBest(); }
+function naarStart() { ronde++; fase = ''; doel = null; zwijg(); if (ik && T) { T.scene.remove(ik); ik = null; } $('spel').hidden = $('borden').hidden = true; $('start').hidden = false; toonBest(); }
 const toonBest = () => document.querySelectorAll('[data-best]').forEach(e => { const n = lees(`verkeer-${W.id}-${e.dataset.best}`,0); e.textContent = n ? `⭐ ${n}` : '🚲'; });
 document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => start(b.dataset.kind)); $('terug').onclick = naarStart; toonBest();
 document.querySelectorAll('[data-kleur]').forEach(e => { const w = e.dataset.kleur, zetK = () => { e.style.background = fietsKleur(w); }; zetK(); e.onclick = () => { bewaar('fiets-'+w,FIETSKLEUREN[(FIETSKLEUREN.indexOf(fietsKleur(w))+1)%FIETSKLEUREN.length]); tikGeluid(); zetK(); }; });
