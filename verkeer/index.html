@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Verkeersregels</title>
+<meta name="claude:search" content="Verkeersspel in 3D voor kinderen. Mats en Finn fietsen op hun eigen fiets door een verzonnen dorp naar oma Miek en leren de verkeersregels: rood licht, zebrapad, rechts gaat voor, haaientanden, spoorwegovergang en je hand uitsteken.">
+<meta name="theme-color" content="#3a7d5d">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<link rel="stylesheet" href="../samen/verkeer.css">
+<style>:root{--grond:#3a7d5d}</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Verkeersregels</h1>
+  <div class="kinderen">
+    <div class="kind"><button class="keuze" data-kind="mats"><span>Mats<small>Rustig ritje</small></span><b data-best="mats"></b></button><button class="fietskleur" data-kleur="mats" aria-label="Andere kleur fiets voor Mats">🎨</button></div>
+    <div class="kind"><button class="keuze" data-kind="finn"><span>Finn<small>Meer verkeer</small></span><b data-best="finn"></b></button><button class="fietskleur" data-kleur="finn" aria-label="Andere kleur fiets voor Finn">🎨</button></div>
+  </div>
+  <button class="groot" id="naarBorden">Borden leren</button>
+</main>
+
+<main id="borden" class="scherm start" hidden>
+  <button class="rond" id="terugBorden" aria-label="Terug" data-icoon="huis"></button>
+  <h1>Verkeersborden</h1>
+  <div class="tegels" id="bordlijst"></div>
+  <div id="bordtekst">Tik op een bord.</div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"><div id="straat" hidden></div></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Stoppen" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="lees" aria-label="Zeg de vraag nog eens" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div></div>
+  <div id="paneel"></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script>
+// ---- Fietsdorp: een verzonnen dorp. x = oost, z = zuid, in meters ----
+const huis = (x,z,kl,kant = 'z',b = 9,d = 8,h = 5.8) => { const p = [[x-b/2,z-d/2],[x+b/2,z-d/2],[x+b/2,z+d/2],[x-b/2,z+d/2]]; return [h,kl,{n:0,o:1,z:2,w:3}[kant],p]; };
+const rijtje = (van,tot,stap,f) => { const uit = []; for (let i = 0, a = van; stap > 0 ? a <= tot : a >= tot; a += stap, i++) uit.push(f(a,i)); return uit; };
+const vrij = (z,lijst,m = 9) => lijst.every(q => Math.abs(q-z) > m);
+const kruis = (x,z,as) => as === 'x' ? {l:[[x-34,z+1.4],[x+38,z+1.4]], r:[[x+34,z-1.4],[x-38,z-1.4]]} : {l:[[x-1.4,z-34],[x-1.4,z+38]], r:[[x+1.4,z+34],[x+1.4,z-38]]};
+const WERELD = {id:'dorp', dieren:true, opzij:2.1, halve:3.7, paal:3, kijkje:[75,-20],
+  stijl:{lucht:'#bfe6f5', gras:'#9bd67f', weg:'#7f8793', stoep:'#e9dcc6', fiets:'#d9705f', water:'#5cc0e0', oever:'#e8d8a8', muur:['#ffd3a8','#ffb8b0','#bfe3d0','#fff0c2','#c9d6f5','#f5c6de','#ffe0b8'], dak:['#d9604c','#7a6bb5','#3f8f97','#c2543f'], deur:['#3f8f97','#d9483b','#5b3a8c','#f0a63a'], kerk:'#f3e4c8', blad:['#5cb85f','#82cf6e']},
+  route:[[0,130],[0,0],[150,0],[150,-228]],
+  straten:[[7.4,'weg',[[0,150],[0,0]]],[7.4,'weg',[[-60,0],[0,0]]],[8,'weg',[[0,0],[200,0]]],[7.4,'weg',[[150,0],[150,-236]]],[6,'weg',[[-70,70],[90,70]]],[7,'weg',[[80,-70],[80,70]]],[7,'weg',[[85,-85],[215,-85]]],[6,'weg',[[85,-122],[215,-122]]],[6,'weg',[[85,-160],[150,-160]]],[7,'plein',[[150,-236],[150,-262]]]],
+  vaart:[[16,[[172,-196],[215,-196]]]],
+  huizen:[...rijtje(120,14,-14,(z,i) => [z,i]).filter(([z]) => vrij(z,[70],12)).flatMap(([z,i]) => [huis(-13,z,i,'o'),huis(13,z,i+3,'w')]), ...rijtje(16,140,13,(x,i) => [x,i]).filter(([x]) => vrij(x,[80],10)).flatMap(([x,i]) => [huis(x,-14,i+1,'z',9,8,i%3 ? 5.8 : 8.7),...(x > 22 ? [huis(x,14,i+4,'n')] : [])]), ...rijtje(-18,-215,-14,(z,i) => [z,i]).filter(([z]) => vrij(z,[-42,-85,-122,-160,-196],10)).flatMap(([z,i]) => [huis(136,z,i+2,'o'),...(z > -180 ? [huis(164,z,i+5,'w')] : [])]), [7,2,0,[[143,-252],[157,-252],[157,-262],[143,-262]].reverse()], [8,3,2,[[95,-30],[110,-30],[110,-18.5],[95,-18.5]],'kerk']],
+  bomen:[...rijtje(126,10,-9,z => z).filter(z => vrij(z,[70,0],8)).flatMap((z,i) => i%2 ? [[-6.6,z]] : [[6.8,z]]), ...rijtje(20,140,11,x => x).filter(x => vrij(x,[80,36],8)).map((x,i) => [x,i%2 ? 7 : -7]), ...rijtje(-14,-225,-10,z => z).filter(z => vrij(z,[-42,-85,-122,-160,-192],8)).map((z,i) => [i%2 ? 143.4 : 156.8,z]), ...rijtje(0,26,1,i => [-60+i*37%330,i%2 ? 40+i*4 : -45-i*7]).filter(([x,z]) => Math.abs(x) > 24 && (x < 60 || (x > 185) || (x > 95 && x < 125 && z < -40)) && Math.abs(z-70) > 9), [141,-245],[159,-245],[135,-240]],
+  punten:[{soort:'helm'},{soort:'rechts',op:[2,77],kruis:kruis(0,70,'x'),voor:'finn'},{soort:'bocht',kant:'rechts',op:[2,20],ver:26,voor:'finn'},{soort:'zebra',op:[34,2]},{soort:'licht',op:[74,2],kruis:kruis(80,0,'z')},{soort:'strook',op:[100,2],voor:'finn'},{soort:'bocht',kant:'links',op:[132,2],ver:24},{soort:'spoor',op:[152,-36],kruis:{l:[[70,-42],[300,-42]]}},{soort:'haaien',op:[152,-79],kruis:kruis(150,-85,'x'),voor:'finn'},{soort:'voorrang',op:[152,-116],kruis:kruis(150,-122,'x'),voor:'finn'},{soort:'verboden',op:[152,-153],kruis:{l:[[112,-160],[150,-160]]},voor:'finn'},{soort:'eenden',op:[152,-186]}],
+  extra(s) { // spoor, tuinhek en oma Miek die staat te wachten
+    s.add(lint([[4.4,[[-80,-42],[330,-42]]]],.13,'#b9a88f')); const bielzen = []; for (let x = -80; x < 330; x += 1.2) if (Math.abs(x-150) > 4.4) bielzen.push([.35,[[x,-43.5],[x,-40.5]]]); s.add(lint(bielzen,.15,'#80624a')); s.add(lint([[.16,[[-80,-42.8],[330,-42.8]]],[.16,[[-80,-41.2],[330,-41.2]]]],.19,'#5d6470',.4));
+    this.miek = oma(); this.miek.scale.setScalar(.62); this.miek.position.set(152.6,.1,-233.5); s.add(this.miek); const v = groep(blok(5.4,1.1,.12,.1,'#e7799f',[0,4.2,0]), cil(.08,.08,4.6,'#fff',[-2.8,2.3,0],12), cil(.08,.08,4.6,'#fff',[2.8,2.3,0],12)); v.position.set(150,0,-240); const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = '900 68px "Arial Rounded MT Bold",Arial'; g.textAlign = 'center'; g.fillText('Oma Miek',256,72); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; v.add(vorm(new THREE.PlaneGeometry(5,.94),new THREE.MeshBasicMaterial({map:t,transparent:true}),[0,4.2,.09])); s.add(v); },
+  leef(t) { leef(this.miek,t); zwaai(this.miek,t); },
+  eind:['Daar is oma Miek! Bijna er.','Oma Miek heeft limonade voor je klaarstaan.']};
+</script>
+<script src="../samen/verkeer.js"></script>
+</body>
+</html>

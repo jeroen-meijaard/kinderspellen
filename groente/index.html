@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Groentekok</title>
+<meta name="claude:search" content="Kookspel in 3D voor jonge kinderen om groenten te leren kennen. Haal de juiste groenten uit de supermarkt of de moestuin van oma Miek, hak ze in stukjes en maak een smoothie, soep of salade voor Mats en Finn.">
+<meta name="theme-color" content="#c8692b">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#c8692b}
+#start h1{font-size:clamp(34px,8vw,60px)}
+#recepten{max-width:560px;grid-template-columns:repeat(3,1fr)}#recepten button{min-height:98px;font-size:16px}#recepten b{font-size:42px}
+#waar{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(100%,440px);background:#0003;border-radius:22px;padding:6px}
+#waar button{min-height:56px;border-radius:17px;background:none;color:#fff;font-size:17px;line-height:1.15}#waar button[aria-pressed=true]{background:var(--creme);color:var(--inkt)}
+#vraag{font-size:22px;line-height:1.25;text-align:center;max-width:560px;margin:0 auto}#vraag em{display:block;font-style:normal;font-size:34px;color:#c2502a;line-height:1.15}#vraag small{display:block;font-size:17px;font-weight:600;line-height:1.3;margin-top:3px}
+#lijst{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}#lijst span{width:54px;height:54px;border-radius:15px;background:#0000000f;display:grid;place-items:center;font-size:24px;color:#0005}#lijst img{width:50px;height:50px}
+#lijst span.nu{outline:4px solid var(--geel)}
+#balk{height:14px;border-radius:8px;background:#0000001a;max-width:480px;width:100%;margin:0 auto;overflow:hidden}#balk::before{content:"";display:block;height:100%;width:var(--v,0%);background:#4caf6a;border-radius:8px}
+#paneel{min-height:196px}
+#alle{max-height:42vh;overflow:auto;padding:4px}
+@media (orientation:landscape){#paneel{min-height:0}#alle{max-height:none}}
+@media (orientation:landscape) and (max-height:480px){#recepten{grid-template-columns:repeat(6,1fr);max-width:none}#recepten button{min-height:76px;font-size:13px}#recepten b{font-size:30px}#vraag{font-size:17px}#vraag em{font-size:25px}#lijst span{width:40px;height:40px}#lijst img{width:36px;height:36px}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Groentekok</h1>
+  <div id="waar" role="group" aria-label="Waar haal je de groenten?"><button data-waar="winkel">🛒 Supermarkt</button><button data-waar="tuin">🌱 Moestuin van oma</button></div>
+  <div class="tegels" id="recepten"></div>
+  <button class="groot" id="leren">Alle groenten bekijken</button>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Stoppen" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="hulp" aria-label="Help me" data-icoon="hulp"></button>
+    <button class="rond" id="lees" aria-label="Zeg het nog eens" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div></div>
+  <div id="paneel"></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const G = { // naam, hoe ziet het eruit, weetje, schil, binnenkant
+  wortel:['wortel','lang en oranje','Een wortel groeit onder de grond.','#f0862e','#f7a54a'], komkommer:['komkommer','lang en donkergroen','Een komkommer zit vol met water.','#3d8a3c','#d9f0b8'], tomaat:['tomaat','rond en rood','Een tomaat groeit aan een plant en wordt rood in de zon.','#dc3a2c','#f07a5e'],
+  paprika:['paprika','glanzend, met een groen steeltje','Paprika’s zijn er in rood, geel, oranje en groen.','#e5392e','#f9d9b5'], broccoli:['broccoli','net een klein groen boompje','Van broccoli eet je de bloemknopjes.','#4b9a43','#b5d99a'], bloemkool:['bloemkool','wit, met groene blaadjes','Een bloemkool is familie van de broccoli.','#fbf4df','#fffaf0'],
+  ui:['ui','rond, met een bruin velletje','Van een ui snijden gaan je ogen prikken.','#c98a45','#fbf3e6'], prei:['prei','lang, wit van onder en groen van boven','Prei smaakt een beetje naar ui.','#e8f0d0','#f4f8e2'], courgette:['courgette','lang en groen, met een dik steeltje','Een courgette lijkt op een komkommer, maar smaakt zachter.','#5b9e3e','#f4f3c9'],
+  aubergine:['aubergine','paars en glanzend','Een aubergine is paars van buiten en wit van binnen.','#5b2a6e','#f6efd6'], sla:['sla','een krop met groene blaadjes','Sla bestaat uit allemaal blaadjes om elkaar heen.','#7cc04f','#d6efb0'], mais:['mais','geel, met heel veel korreltjes','Van maiskorrels kun je popcorn maken.','#f5c62e','#fff0b0'],
+  pompoen:['pompoen','groot, rond en oranje','Een pompoen kan zwaarder worden dan jij.','#e8792a','#f9b75e'], champignon:['champignon','net een hoedje op een steeltje','Een champignon is een paddenstoel die je kunt eten.','#f1e6d6','#fffaf0'], radijs:['radijs','klein, rond en roze','Een radijsje prikt een beetje op je tong.','#de3563','#ffffff'],
+  biet:['rode biet','rond en donkerpaars','Van rode biet worden je vingers roze.','#7d1f45','#b02a63'], spinazie:['spinazie','losse donkergroene blaadjes','Een pan vol spinazie wordt heel klein als je hem kookt.','#2f7d3a','#6fb45c'],
+  banaan:['banaan','krom en geel','Een banaan is fruit en komt uit een warm land.','#f6d23c','#fff6d6'], appel:['appel','rond, met een steeltje','Een appel is fruit en groeit aan een boom.','#b9cf3f','#fff9e2'], aardbei:['aardbei','rood met kleine pitjes','Een aardbei is fruit. De pitjes zitten aan de buitenkant.','#e32f45','#ff8f96']
+};
+const RECEPT = { // naam, plaatje, wat erin gaat, waarmee je mengt, kleur
+  groen:['Groene smoothie','🥤',['spinazie','komkommer','appel','banaan'],'blender','#8cc152'], roze:['Roze smoothie','🍓',['biet','aardbei','banaan','wortel'],'blender','#e0527f'], tomaat:['Tomatensoep','🍅',['tomaat','ui','wortel','paprika'],'pan','#e4502f'],
+  salade:['Regenboogsalade','🥗',['sla','tomaat','komkommer','mais','radijs'],'kom','#a9d46a'], pompoen:['Pompoensoep','🎃',['pompoen','ui','prei','wortel'],'pan','#ef9035'], wok:['Roerbakgroente','🥘',['broccoli','paprika','champignon','courgette'],'pan','#c9a24a']
+};
+const HAKKEN = 5; // keer hakken per groente
+// ---------------------------------
+const T = toneel($('vak'), {lucht:'#ffe9c9', grond:'#e2c4a0', oog:[0,3.5,9.6], kijk:[0,1.35,0], breed:5.7, hoog:5.9}); if (T) T.r.localClippingEnabled = true;
+let decor, spul, recept, waar = lees('groente-waar','winkel'), fase = '', nr = 0, ronde = 0, plaat = {}, schap = [], mand, bezig = false, jongens = [], elke = null, eerste = true, sterren = 0;
+
+// ---- De groenten, rechtop, ongeveer 1,6 hoog en met het midden op 0 ----
+function groente(s) {
+  const k = G[s][3], m = (c = k,r = .45) => mat(c,r), blad = '#4b9a43', g = groep();
+  if (s === 'wortel') { const w = vorm(new THREE.LatheGeometry([[0,-.85],[.07,-.8],[.16,-.4],[.25,.2],[.29,.5],[.22,.62],[0,.64]].map(p => new THREE.Vector2(...p)),32),m()); g.add(w); for (const y of [-.4,-.05,.25,.42]) g.add(vorm(new THREE.TorusGeometry(.17+(y+.4)*.12,.012,6,24,2).rotateX(Math.PI/2),'#d06c1c',[0,y,0])); for (let i = -2; i < 3; i++) { const b = staaf(.035,.42,blad,[i*.09,.85,0]); b.rotation.z = -i*.25; g.add(b); } }
+  if (s === 'komkommer') { g.add(staaf(.25,1.15,m(k,.4),[0,0,0])); for (let i = 0; i < 22; i++) { const a = i*2.4; g.add(bol(.03,'#5ba653',[Math.cos(a)*.245,-.6+i*.057,Math.sin(a)*.245])); } }
+  if (s === 'tomaat') { g.add(bol(.6,m(k,.2),[0,0,0],[1.05,.88,1.05])); for (let i = 0; i < 5; i++) { const b = bol(.16,blad,[Math.cos(i*1.257)*.17,.52,Math.sin(i*1.257)*.17],[1.4,.25,.5]); b.rotation.y = -i*1.257; g.add(b); } g.add(cil(.035,.035,.2,blad,[0,.6,0],10)); }
+  if (s === 'paprika') { for (let i = 0; i < 4; i++) { const a = i*Math.PI/2+.78; g.add(bol(.36,m(k,.18),[Math.cos(a)*.24,0,Math.sin(a)*.24],[1,1.55,1])); } g.add(cil(.15,.2,.07,blad,[0,.5,0],20), cil(.06,.07,.3,blad,[.02,.65,0],12)); }
+  if (s === 'broccoli' || s === 'bloemkool') { const b = s === 'broccoli', c = b ? k : '#fbf4df'; g.add(cil(.16,.24,.7,b ? '#a9cf85' : '#dfeac0',[0,-.5,0],20)); for (let i = 0; i < 26; i++) { const y = 1-i/26*1.15, r = Math.sqrt(Math.max(0,1-y*y)), a = i*2.4; g.add(bol(.2,mat(i%3 ? c : b ? '#5cac50' : '#fffaf0',.95),[Math.cos(a)*r*.46,.15+y*.4,Math.sin(a)*r*.46])); } if (!b) for (let i = 0; i < 6; i++) { const a = i*1.047, l = bol(.4,'#84bb5a',[Math.cos(a)*.42,-.3,Math.sin(a)*.42],[.25,1,.7]); l.rotation.set(0,-a,-.45); g.add(l); } }
+  if (s === 'ui') { g.add(bol(.55,m(k,.35),[0,-.05,0],[1.05,.95,1.05]), kegel(.17,.45,k,[0,.6,0])); for (let i = 0; i < 9; i++) { const a = i*.7, t = vorm(new THREE.TorusGeometry(.56,.009,6,30,2.4),'#a56d30',[0,-.05,0],[1.03,.95,1.03]); t.rotation.set(0,a,-.4); g.add(t); } for (let i = 0; i < 5; i++) g.add(staaf(.012,.13,'#e8d8b0',[(i-2)*.05,-.64,0])); }
+  if (s === 'prei') { g.add(cil(.17,.2,1,'#f3f6e0',[0,-.4,0],24), cil(.18,.17,.35,'#b8d98c',[0,.25,0],24)); for (let i = -2; i < 3; i++) { const b = blok(.2,.9,.05,.08,i%2 ? '#3f8a45' : '#57a354',[i*.1,.72,-Math.abs(i)*.03]); b.rotation.z = -i*.2; g.add(b); } }
+  if (s === 'courgette') { g.add(vorm(new THREE.LatheGeometry([[0,-.8],[.2,-.76],[.27,-.5],[.24,.2],[.17,.6],[0,.62]].map(p => new THREE.Vector2(...p)),32),m(k,.4)), cil(.09,.14,.24,'#8bb85a',[0,.72,0],6)); for (let i = 0; i < 8; i++) { const a = i*.785, t = staaf(.012,.8,'#86c062',[Math.cos(a)*.245,-.2,Math.sin(a)*.245]); g.add(t); } }
+  if (s === 'aubergine') { g.add(vorm(new THREE.LatheGeometry([[0,-.8],[.25,-.74],[.42,-.45],[.4,-.1],[.25,.3],[.17,.55],[0,.6]].map(p => new THREE.Vector2(...p)),36),m(k,.12)), cil(.06,.08,.3,'#5f8f3f',[0,.75,0],10)); for (let i = 0; i < 5; i++) { const b = bol(.16,'#5f8f3f',[Math.cos(i*1.257)*.15,.52,Math.sin(i*1.257)*.15],[.6,1,.4]); b.rotation.y = -i*1.257; g.add(b); } }
+  if (s === 'sla') { g.add(bol(.45,'#c9e88f')); for (let i = 0; i < 16; i++) { const a = i*2.4, y = -.25+(i/16)*.45, b = bol(.42,mat(i%2 ? k : '#94d05f',.9),[Math.cos(a)*.34,y,Math.sin(a)*.34],[.22,1,.95]); b.rotation.set(0,-a,-.5+(i/16)*.45); g.add(b); } }
+  if (s === 'mais') { const kn = new THREE.SphereGeometry(.085,10,8); g.add(staaf(.24,.95,'#e8b71f',[0,.08,0])); for (let y = 0; y < 13; y++) for (let i = 0; i < 11; i++) { const a = (i+y%2*.5)*.571, r = .27*(y > 9 ? 1-(y-9)*.17 : 1); const c = vorm(kn,m(y*i%5 ? k : '#ffdc5e',.4),[Math.cos(a)*r,-.5+y*.105,Math.sin(a)*r]); c.castShadow = false; g.add(c); } for (let i = 0; i < 5; i++) { const a = i*1.257, b = bol(.34,i%2 ? '#8cc561' : '#6fae4c',[Math.cos(a)*.24,-.55,Math.sin(a)*.24],[.25,1.5,.75]); b.rotation.set(0,-a,-.2); g.add(b); } }
+  if (s === 'pompoen') { for (let i = 0; i < 9; i++) { const a = i/9*Math.PI*2; g.add(bol(.42,m(i%2 ? k : '#f08a38',.4),[Math.cos(a)*.34,0,Math.sin(a)*.34],[1,1.25,1])); } g.add(cil(.07,.12,.36,'#7a8b3a',[.02,.62,0],8)); }
+  if (s === 'champignon') { g.add(cil(.2,.25,.65,'#fbf3e6',[0,-.3,0],24), vorm(new THREE.SphereGeometry(.55,36,18,0,Math.PI*2,0,Math.PI*.55),m(k,.6),[0,.02,0],[1,.85,1]), cil(.5,.42,.07,'#c9a98a',[0,-.03,0],36)); }
+  if (s === 'radijs' || s === 'biet') { const b = s === 'biet', r = b ? .52 : .42; g.add(bol(r,m(k,.35),[0,-.1,0]), kegel(.07,.5,b ? k : '#ffffff',[0,-.1-r-.12,0])); g.children[1].rotation.x = Math.PI; for (let i = -2; i < 3; i++) { const l = groep(staaf(.03,.3,b ? '#b5305e' : '#a9d47a',[0,.15,0]), bol(.17,i%2 ? '#4b9a43' : '#5fb054',[0,.48,0],[.75,1.35,.25])); l.position.set(i*.06,r-.15,0); l.rotation.z = -i*.32; g.add(l); } }
+  if (s === 'spinazie') for (let i = 0; i < 9; i++) { const a = i*2.4, l = groep(staaf(.03,.4,'#7fbb68',[0,-.35,0]), bol(.32,mat(i%2 ? k : '#3f9148',.6),[0,.15,0],[.75,1.25,.16])); l.position.set(Math.cos(a)*.16,-.1,Math.sin(a)*.16); l.rotation.set(Math.sin(a)*.5,a,-Math.cos(a)*.6); g.add(l); }
+  if (s === 'banaan') { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(.12,-.75,0),new THREE.Vector3(-.55,0,0),new THREE.Vector3(.22,.72,0)); g.add(vorm(new THREE.TubeGeometry(c,30,.19,20),m(k,.45)), bol(.19,k,[.12,-.75,0]), bol(.19,k,[.22,.72,0]), cil(.06,.09,.26,'#a08a35',[.32,.9,0],10), bol(.06,'#5a4423',[.17,-.93,0])); g.children[3].rotation.z = -.5; }
+  if (s === 'appel') { g.add(bol(.55,m(k,.25),[0,0,0],[1.05,.95,1.05]), bol(.3,m('#e0573c',.3),[.28,.08,.36],[.9,1.2,.5]), cil(.03,.03,.3,'#6b4a2b',[0,.62,0],8)); const l = bol(.16,blad,[.17,.68,0],[1.3,.3,.7]); l.rotation.z = .4; g.add(l); }
+  if (s === 'aardbei') { g.add(vorm(new THREE.LatheGeometry([[0,-.65],[.12,-.58],[.36,-.15],[.47,.2],[.38,.42],[0,.48]].map(p => new THREE.Vector2(...p)),36),m(k,.3))); for (let i = 0; i < 26; i++) { const y = -.45+i*.032, a = i*2.4, r = y < .15 ? .2+(y+.45)*.43 : .455-(y-.15)*.3; g.add(bol(.025,'#ffe08a',[Math.cos(a)*r,y,Math.sin(a)*r])); } for (let i = 0; i < 6; i++) { const b = bol(.2,blad,[Math.cos(i*1.047)*.22,.47,Math.sin(i*1.047)*.22],[1.2,.25,.5]); b.rotation.y = -i*1.047; g.add(b); } }
+  g.name = s; return g;
+}
+const PLAT = {tomaat:.9,appel:.95,ui:1,radijs:.95,sla:1,pompoen:.9}, maat = s => PLAT[s] ?? .95;
+function maakPlaatjes() { if (plaat.wortel) return; const r = Object.keys(G), p = plaatjes(r.map(groente),{oog:[0,.6,5.2],kijk:[0,.02,0],fov:24}); r.forEach((k,i) => plaat[k] = p[i]); }
+function schoon(l) { if (decor) T.scene.remove(decor); if (spul) T.scene.remove(spul); decor = groep(); spul = groep(); T.scene.add(decor,spul); T.scene.background = new THREE.Color(l); elke = null; jongens = []; schap = []; }
+function kind(w, x, z, s = .62, ry = 0, y = 0) { const p = persoon(w); p.position.set(x,y,z); p.scale.setScalar(s); p.rotation.y = ry; decor.add(p); jongens.push(p); return p; }
+
+// ---- 1. Groenten halen in de winkel of de moestuin ----
+function begin(r) {
+  ronde++; recept = r; nr = 0; sterren = 0; $('start').hidden = true; $('spel').hidden = false; if (!T) return; T.pas(); maakPlaatjes(); fase = 'halen'; const w = waar === 'winkel', nodig = RECEPT[r][2]; schoon(w ? '#e6f2f5' : '#bfe6f5'); T.oog.set(0,3.5,9.6); T.kijk.set(0,1.35,0); Object.assign(T,{breed:5.7,hoog:6}); T.pas();
+  const rest = hussel(Object.keys(G).filter(k => !nodig.includes(k) && (w || k !== 'banaan'))).slice(0,8-nodig.length), al = hussel([...nodig,...rest]);
+  if (w) { decor.add(vorm(new THREE.PlaneGeometry(40,16),'#f3f7f2',[0,5,-3]), vorm(new THREE.PlaneGeometry(40,20).rotateX(-Math.PI/2),'#d9dfe0',[0,-.6,2]), blok(9,.5,.3,.1,'#3aa35a',[0,4.35,-1.4])); for (let i = -4; i < 5; i++) decor.add(blok(1,.7,.1,.3,i%2 ? '#ffffff' : '#3aa35a',[i,3.95,-1.2]));
+    for (const [y,z] of [[1.95,-1.1],[.45,-.3]]) { decor.add(blok(6.4,.14,1.3,.05,'#c98f58',[0,y,z])); for (let i = 0; i < 4; i++) { const c = blok(1.22,.4,1,.06,'#e7b983',[(i-1.5)*1.35,y+.2,z+.05]); c.rotation.x = .25; decor.add(c); } } }
+  else { decor.add(vorm(new THREE.PlaneGeometry(60,40).rotateX(-Math.PI/2),'#8fce74',[0,-.6,0]), blok(6,1.1,.12,.05,'#ffffff',[0,-.1,-4])); for (let i = 0; i < 7; i++) decor.add(bol(1,i%2 ? '#7fc268' : '#93d27a',[(i-3)*3,-1,-8],[2.6,2.6+i%3*.6,1.5])); for (const [y,z] of [[1.6,-1.5],[.15,-.1]]) { decor.add(blok(6.2,.5,1.35,.2,'#7a5236',[0,y-.05,z])); for (let i = 0; i < 18; i++) decor.add(bol(.16,'#6a4429',[(i-8.5)*.34,y+.17,z+.45+(i%3)*.07],[1.2,.6,1])); } const o = kind('miek',0,-3.2,1.05,0,-.6); zwaai(o,0); }
+  al.forEach((s,i) => { const g = groente(s), rij = i < 4 ? 0 : 1, x = (i%4-1.5)*1.35, [y,z] = w ? [[1.95,-1.1],[.45,-.3]][rij] : [[1.6,-1.5],[.15,-.1]][rij]; g.scale.setScalar(.6*maat(s)); g.position.set(x,y+(w ? .82 : .72),z+.1); g.rotation.set(w ? -.1 : 0,(i%3-1)*.3,0); g.userData = {s,x,y:g.position.y,z:g.position.z,ry:g.rotation.y}; const raak = vorm(new THREE.BoxGeometry(2.1,2.3,1.6),new THREE.MeshBasicMaterial({visible:false})); g.add(raak); spul.add(g); schap.push(g); });
+  mand = groep(vorm(new THREE.CylinderGeometry(.75,.58,.6,30,1,true),mat('#c9924f',.9,{side:THREE.DoubleSide}),[0,.3,0]), cil(.58,.58,.05,'#a9743f',[0,.03,0],30), vorm(new THREE.TorusGeometry(.75,.05,10,36).rotateX(Math.PI/2),'#a9743f',[0,.6,0]), vorm(new THREE.TorusGeometry(.72,.045,10,30,Math.PI),'#a9743f',[0,.6,0])); mand.position.set(1.65,-.65,2.3); spul.add(mand);
+  kind('mats',-2.05,2.1,.5,2.6,-.6); kind('finn',-1.25,2.3,.5,2.9,-.6); bezig = false; vraagGroente();
+}
+const lijst = () => `<div id="lijst">${RECEPT[recept][2].map((k,i) => `<span class="${i === nr ? 'nu' : ''}">${i < nr ? `<img src="${plaat[k]}" alt="${G[k][0]}">` : '?'}</span>`).join('')}</div>`;
+function vraagGroente() { const s = RECEPT[recept][2][nr]; eerste = true; $('teller').textContent = `${nr+1} / ${RECEPT[recept][2].length}`; $('paneel').innerHTML = `<div id="vraag">${waar === 'winkel' ? 'Pak uit het schap' : 'Oogst uit de moestuin'}<em>de ${G[s][0]}</em></div>${lijst()}`; uitleg(`Tik op de ${G[s][0]}.`); zegNu(); }
+const zegNu = () => { const s = RECEPT[recept]?.[2][nr]; if (fase === 'halen') zeg(`${waar === 'winkel' ? 'Pak' : 'Oogst'} de ${G[s][0]}.`); if (fase === 'hak') zeg(`Hak de ${G[s][0]} in stukjes.`); if (fase === 'meng') zeg($('vraag').textContent); };
+function pak(g) {
+  const s = g.userData.s, w = RECEPT[recept][2][nr]; if (bezig || g.userData.weg) return;
+  if (s !== w) { eerste = false; foutGeluid(); T.tween(.6,x => g.rotation.z = Math.sin(x*Math.PI*4)*.3*(1-x),null,'recht'); const z = `Dat is de ${G[s][0]}. Zoek de ${G[w][0]}: ${G[w][1]}.`; $('vraag').innerHTML = `Dat is de ${G[s][0]}.<em>Zoek de ${G[w][0]}</em><small>${G[w][1]}</small>`; return zeg(z); }
+  bezig = true; g.userData.weg = true; if (eerste) sterren++; goedGeluid(); const a = g.position.clone(), b = new THREE.Vector3(mand.position.x+(nr%2-.5)*.45,mand.position.y+.55,mand.position.z+(nr > 1 ? .15 : -.15)), r = ronde, sc = g.scale.x; zeg(`Ja, de ${G[s][0]}! ${G[s][2]}`); $('vraag').innerHTML = `Ja, de ${G[s][0]}!<small>${G[s][2]}</small>`;
+  T.tween(.9,x => { g.position.lerpVectors(a,b,x); g.position.y += Math.sin(x*Math.PI)*1.3; g.rotation.y += .08; g.scale.setScalar(sc*(1-.28*x)); },null,'inuit'); setTimeout(() => { if (r !== ronde) return; bezig = false; nr++; if (nr < RECEPT[recept][2].length) vraagGroente(); else { nr = 0; naarKeuken(); } },2900);
+}
+
+// ---- 2. Hakken op de snijplank ----
+let mes, plank, vlak, heel, snede, stukjes = [], hak = 0, kom, half = 1;
+function keuken() {
+  schoon('#fff0d6'); decor.add(vorm(new THREE.PlaneGeometry(40,14),'#fbe3bf',[0,5,-3])); for (let i = -7; i < 8; i++) for (let j = 0; j < 4; j++) if ((i+j)%2) decor.add(vorm(new THREE.PlaneGeometry(.95,.95),'#f6d3a0',[i,1+j,-2.98])); decor.add(blok(16,.4,4.4,.12,'#d9a066',[0,-.2,.7]), blok(16,3,4,.1,'#fff8ea',[0,-1.9,.5])); const a = kind('mats',-1.9,-1.75,.72,.3,-.55), b = kind('finn',1.9,-1.75,.72,-.3,-.75); for (const p of [a,b]) { const m = koksmuts(.95); m.position.set(0,.5,-.05); p.userData.hoofd.add(m); } T.oog.set(0,4.1,8.6); T.kijk.set(0,.85,0); Object.assign(T,{breed:5.4,hoog:5}); T.pas();
+}
+function naarKeuken() { fase = 'hak'; keuken(); const s = RECEPT[recept][3]; plank = blok(3.4,.14,1.7,.06,'#b9793f',[-.35,.07,1]); spul.add(plank); kom = groep(vorm(new THREE.SphereGeometry(.72,36,18,0,Math.PI*2,Math.PI*.5,Math.PI*.5),mat('#58a9c9',.3,{side:THREE.DoubleSide}),[0,.72,0]), vorm(new THREE.TorusGeometry(.72,.05,10,40).rotateX(Math.PI/2),'#ffffff',[0,.72,0])); kom.position.set(2.05,0,.7); spul.add(kom);
+  mes = groep(blok(.05,.42,1.15,.02,mat('#dfe5ea',.2,{metalness:.3}),[0,.2,-.2]), blok(.12,.2,.75,.05,'#e2483d',[0,.32,.72])); mes.position.set(1.1,1.3,1); spul.add(mes); hakVolgende(); }
+function hakVolgende() {
+  const s = RECEPT[recept][2][nr]; hak = 0; bezig = true; $('teller').textContent = `${nr+1} / ${RECEPT[recept][2].length}`; heel = groente(s); const w = new THREE.Box3().setFromObject(heel), l = w.max.y-w.min.y, sc = 1.9/Math.max(1.35,l); half = l*sc/2; vlak = new THREE.Plane(new THREE.Vector3(-1,0,0),half+5); heel.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = [vlak]; o.material.side = THREE.DoubleSide; } });
+  const dik = Math.max(w.max.x-w.min.x,w.max.z-w.min.z)*sc/2; heel.children.forEach(c => c.position.y -= (w.max.y+w.min.y)/2); const drager = groep(heel); heel.rotation.z = Math.PI/2; heel.scale.setScalar(sc); drager.userData.dik = Math.min(.62,dik); drager.position.set(-.45,.14+Math.min(.6,dik),1); spul.add(drager); heel = drager; snede = vorm(new THREE.CylinderGeometry(1,1,.02,36).rotateZ(Math.PI/2),G[s][4],[0,0,0]); snede.visible = false; spul.add(snede);
+  T.tween(.6,x => heel.position.x = -5+(5-.45)*x,() => bezig = false,'uit'); $('paneel').innerHTML = `<div id="vraag">Hak de ${G[s][0]} in stukjes</div><div id="balk"></div><button class="groot" id="hakKnop">🔪 Hak!</button>`; $('hakKnop').onclick = hakt; uitleg('Tik op de plank. Snijden doe je samen met een grote!'); zegNu();
+}
+function hakt() {
+  if (bezig || fase !== 'hak') return; bezig = true; const s = RECEPT[recept][2][nr], stap = half*2/(HAKKEN+1), x = heel.position.x+half-stap*(hak+1), r = ronde; hak++;
+  T.tween(.09,t => mes.position.set(x+.02,1.3-1.12*t,1),() => { toon(220,0,.07,'square',.12,120); toon(900,0,.04,'triangle',.1,400); vlak.constant = x; const d = heel.userData.dik*(hak < 2 ? .72 : hak > 4 ? .8 : .95); snede.visible = true; snede.position.set(x-.005,heel.position.y,1); snede.scale.set(1,d,d);
+    const p = groep(vorm(new THREE.CylinderGeometry(d,d,stap*.75,30).rotateZ(Math.PI/2),G[s][3]), vorm(new THREE.CylinderGeometry(d*.86,d*.86,stap*.77,30).rotateZ(Math.PI/2),G[s][4])); p.position.set(x+stap*.5,heel.position.y,1); spul.add(p); const a = p.position.clone(), b = new THREE.Vector3(2.05+(Math.random()-.5)*.6,.62+stukjes.length*.012,.7+(Math.random()-.5)*.5); p.userData.s = s; stukjes.push(p); T.tween(.55,t => { p.position.lerpVectors(a,b,t); p.position.y += Math.sin(t*Math.PI)*.9; p.rotation.z = t*(1.5+Math.random()*.1); p.scale.setScalar(1-.6*t); });
+    T.tween(.14,t => mes.position.y = .18+1.12*t,() => { if (r !== ronde) return; bezig = false; $('balk')?.style.setProperty('--v',hak/HAKKEN*100+'%'); if (hak >= HAKKEN) klaarMetHakken(); }); },'recht'); zeg(['een','twee','drie','vier','vijf','zes','zeven','acht'][hak-1]);
+}
+function klaarMetHakken() { bezig = true; const r = ronde, h = heel; snede.visible = false; T.tween(.4,t => { h.scale.setScalar(1-t); },() => { spul.remove(h); spul.remove(snede); }); goedGeluid(); setTimeout(() => { if (r !== ronde) return; if (++nr < RECEPT[recept][2].length) hakVolgende(); else mengen(); },700); }
+
+// ---- 3. Mixen, roeren of husselen ----
+let meng = 0, blub = [], roer = null, draai = 0, lepel, vloei, hoekOud = null, aan = false;
+function mengen() {
+  fase = 'meng'; meng = 0; draai = 0; aan = false; hoekOud = null; bezig = false; const [naam,,wat,soort,kleur] = RECEPT[recept]; stukjes = []; blub = []; keuken(); $('teller').textContent = naam; const pot = groep(), R = soort === 'blender' ? .72 : 1.15; roer = {soort,kleur:new THREE.Color(kleur),R};
+  if (soort === 'blender') { pot.add(cil(.85,1,.7,'#e2483d',[0,.35,0]), cil(.13,.13,.1,'#ffffff',[0,.4,.95],24), vorm(new THREE.CylinderGeometry(.92,.72,1.9,40,1,true),mat('#dff3f8',.08,{transparent:true,opacity:.28,side:THREE.DoubleSide}),[0,1.65,0]), cil(.95,.95,.16,'#30343f',[0,2.67,0]), cil(.3,.35,.16,'#30343f',[0,2.82,0])); vloei = cil(.83,.7,1.1,mat('#ffffff',.3),[0,1.28,0]); vloei.visible = false; vloei.material = vloei.material.clone(); pot.add(vloei); }
+  else { const kk = soort === 'kom' ? '#f3ede0' : '#3b4252'; pot.add(vorm(new THREE.CylinderGeometry(R+.08,soort === 'kom' ? .75 : R,1,48,1,true),mat(kk,.35,{side:THREE.DoubleSide}),[0,.55,0]), cil(soort === 'kom' ? .75 : R,soort === 'kom' ? .75 : R,.06,kk,[0,.06,0]), vorm(new THREE.TorusGeometry(R+.08,.06,10,48).rotateX(Math.PI/2),kk,[0,1.05,0])); if (soort === 'pan') for (const x of [-1,1]) pot.add(blok(.5,.12,.35,.06,'#22262f',[x*(R+.3),.85,0])); vloei = cil(R+.02,R,.5,mat('#ffffff',.3),[0,.35,0]); vloei.material = vloei.material.clone(); vloei.material.color.set('#f4e3c0'); vloei.visible = soort === 'pan' && recept !== 'wok'; pot.add(vloei); lepel = groep(cil(.06,.06,1.9,'#a9743f',[0,1,0],14), bol(.24,'#a9743f',[0,0,0],[1,.35,1.2])); lepel.position.set(.5,.75,0); lepel.rotation.z = -.35; pot.add(lepel); }
+  pot.position.set(0,0,1); spul.add(pot); wat.forEach(s => { for (let i = 0; i < 6; i++) { const p = groep(cil(.17,.17,.09,G[s][3],[0,0,0],18), cil(.145,.145,.1,G[s][4],[0,0,0],18)); const a = Math.random()*6.3, q = Math.sqrt(Math.random())*R*.78; p.userData = {a,q,h:soort === 'blender' ? .85+Math.random()*1 : .62+Math.random()*.25,s:Math.random()*2+1}; p.rotation.set(Math.random()*3,Math.random()*3,0); pot.add(p); blub.push(p); } });
+  const tk = soort === 'blender' ? 'Houd de knop vast om te mixen' : soort === 'kom' ? 'Draai rondjes om te husselen' : 'Draai rondjes om te roeren'; $('paneel').innerHTML = `<div id="vraag">${tk}</div><div id="balk"></div>${soort === 'blender' ? '<button class="groot" id="mix">🌀 Mixen!</button>' : ''}`; uitleg(soort === 'blender' ? 'Houd de knop vast.' : 'Maak met je vinger rondjes in de pan.'); zegNu();
+  if ($('mix')) { const m = $('mix'); m.onpointerdown = e => { aan = true; try { m.setPointerCapture(e.pointerId); } catch {} }; m.onpointerup = m.onpointercancel = () => aan = false; m.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') aan = true; }; m.onkeyup = () => aan = false; }
+  let snor = 0; elke = (t,dt) => { const bl = roer.soort === 'blender'; if (bl) { draai = aan && meng < 1 ? Math.min(16,draai+dt*30) : draai*Math.pow(.03,dt); if (aan && meng < 1) { meng += dt/3.4; if ((snor -= dt) < 0) { snor = .09; toon(150+meng*40,0,.12,'sawtooth',.05,170); } } } else draai *= Math.pow(.05,dt);
+    pot.rotation.z = bl && aan ? Math.sin(t*60)*.008 : 0; for (const p of blub) { const u = p.userData; u.a += draai*dt*(1.2-u.q/R*.5); p.position.set(Math.cos(u.a)*u.q,u.h+Math.sin(t*u.s*3)*.04*Math.min(3,draai),Math.sin(u.a)*u.q); p.rotation.x += draai*dt*.4; p.scale.setScalar(recept === 'salade' || recept === 'wok' ? 1 : Math.max(.001,1-meng*(bl ? 1 : .45))); } if (bl) { vloei.visible = meng > .06; vloei.scale.y = .25+.75*Math.min(1,meng*1.3); vloei.position.y = .73+.55*vloei.scale.y; } if (vloei.visible) vloei.material.color.lerpColors(new THREE.Color(bl ? '#e9d7a8' : '#f4e3c0'),roer.kleur,Math.min(1,meng*1.1)); $('balk')?.style.setProperty('--v',Math.min(1,meng)*100+'%'); if (meng >= 1 && fase === 'meng') proeven(); };
+}
+function roerNaar(e) { if (fase !== 'meng' || roer.soort === 'blender' || meng >= 1) return; const s = T.straal(e), k = (.9-s.origin.y)/s.direction.y, x = s.origin.x+s.direction.x*k, z = s.origin.z+s.direction.z*k-1, a = Math.atan2(z,x), q = Math.min(roer.R*.7,Math.hypot(x,z)); lepel.position.set(Math.cos(a)*q,.75,Math.sin(a)*q); if (hoekOud !== null) { let d = a-hoekOud; d = Math.atan2(Math.sin(d),Math.cos(d)); if (q > .15) { meng += Math.abs(d)/(Math.PI*2*6); draai = Math.max(-7,Math.min(7,draai+d*3)); if (Math.random() < .12) toon(500+Math.random()*300,0,.06,'sine',.06); } } hoekOud = a; }
+
+// ---- 4. Proeven ----
+function proeven() {
+  fase = 'proef'; const r = ronde, [naam,plaatje,,soort,kleur] = RECEPT[recept]; bezig = true; goedGeluid(); keuken(); for (const [i,x] of [[0,-1.05],[1,1.05]]) { const g = groep(); if (soort === 'blender') g.add(vorm(new THREE.CylinderGeometry(.42,.32,1.15,32,1,true),mat('#dff3f8',.1,{transparent:true,opacity:.35,side:THREE.DoubleSide}),[0,.6,0]), cil(.39,.31,.95,mat(kleur,.35),[0,.5,0]), buis([.05,.4,0],[.25,1.6,0],.04,i ? '#2f86d6' : '#e2483d')); else { g.add(vorm(new THREE.SphereGeometry(.68,36,16,0,Math.PI*2,Math.PI*.5,Math.PI*.42),mat(i ? '#58a9c9' : '#f2c23e',.3,{side:THREE.DoubleSide}),[0,.68,0]), cil(.62,.5,.2,mat(kleur,.4),[0,.52,0])); RECEPT[recept][2].forEach((s,j) => { for (let q = 0; q < 2; q++) { const a = j*1.3+q*3.1, c = groep(cil(.13,.13,.07,G[s][3],[0,0,0],16), cil(.11,.11,.08,G[s][4],[0,0,0],16)); c.position.set(Math.cos(a)*.34,.65,Math.sin(a)*.34); c.rotation.set(.3,0,.3*q); g.add(c); } }); } g.position.set(x,0,1.1); spul.add(g); }
+  elke = t => jongens.forEach((p,i) => { p.position.y = (i ? -.75 : -.55)+Math.abs(Math.sin(t*5+i))*.16; }); [0,.25,.5].forEach(t => toon(300,t,.1,'triangle',.15,220)); $('paneel').innerHTML = `<div id="vraag">Mmm, ${naam.toLowerCase()}!<small>Mats en Finn smullen ervan.</small></div>`; uitleg('Eet smakelijk!'); zeg(`Mmm, ${naam}! Lekker, zeggen Mats en Finn.`);
+  setTimeout(() => { if (r === ronde) feest(plaatje,`${naam} is klaar!`,`Je kent nu: ${RECEPT[recept][2].map(k => G[k][0]).join(', ')}.`,[['Nog iets maken',naarStart],['Zelfde recept',() => begin(recept)]]); },3200);
+}
+
+// ---- Alle groenten bekijken ----
+function leren() {
+  ronde++; fase = 'leren'; $('start').hidden = true; $('spel').hidden = false; if (!T) return; T.pas(); maakPlaatjes(); schoon('#dff0d2'); decor.add(vorm(new THREE.PlaneGeometry(40,40).rotateX(-Math.PI/2),'#a9d88c',[0,-.02,0]), cil(1.5,1.7,.3,'#ffffff',[0,.13,0])); T.oog.set(0,2.6,7.5); T.kijk.set(0,1.35,0); Object.assign(T,{breed:4.6,hoog:4.2}); T.pas(); $('teller').textContent = ''; $('paneel').innerHTML = `<div id="vraag">Tik op een groente</div><div class="tegels" id="alle">${Object.keys(G).map(k => `<button data-g="${k}"><img src="${plaat[k]}" alt="">${G[k][0]}</button>`).join('')}</div>`; uitleg('Tik en luister hoe het heet.');
+  const toonG = k => { spul.clear(); const g = groente(k); g.scale.setScalar(1.25); g.position.y = 1.55; spul.add(g); T.tween(.5,x => g.scale.setScalar(Math.max(.01,x)*1.25),null,'veer'); $('vraag').innerHTML = `<em>de ${G[k][0]}</em><small>${G[k][2]}</small>`; }; toonG('wortel'); elke = () => { if (spul.children[0]) spul.children[0].rotation.y += .012; };
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tikGeluid(); toonG(b.dataset.g); zeg(`De ${G[b.dataset.g][0]}. ${G[b.dataset.g][2]}`); });
+}
+if (T) T.elke = (t,dt) => { jongens.forEach((p,i) => { leef(p,t,i); if (p.userData.zw) zwaai(p,t); }); if (fase === 'halen') for (const g of schap) if (!g.userData.weg) g.position.y = g.userData.y+Math.sin(t*1.6+g.userData.x)*.02; elke?.(t,dt); };
+const v = $('vak'); v.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (fase === 'halen') { const h = T.straal(e,schap.filter(g => !g.userData.weg)); if (h) { let o = h.object; while (o && !o.userData.s) o = o.parent; if (o) pak(o); } } else if (fase === 'hak') hakt(); else if (fase === 'meng') { hoekOud = null; v.roert = true; try { v.setPointerCapture(e.pointerId); } catch {} roerNaar(e); } });
+v.addEventListener('pointermove', e => { if (v.roert) roerNaar(e); }); for (const n of ['pointerup','pointercancel']) v.addEventListener(n, () => { v.roert = false; hoekOud = null; });
+$('hulp').onclick = () => { if (fase === 'halen' && !bezig) { const s = RECEPT[recept][2][nr], g = schap.find(q => q.userData.s === s); eerste = false; $('vraag').innerHTML = `<em>de ${G[s][0]}</em><small>${G[s][1]}</small>`; zeg(`De ${G[s][0]} is ${G[s][1]}.`); T.tween(1.2,x => g.scale.setScalar(.6*maat(s)*(1+.35*Math.sin(x*Math.PI*3)**2)),null,'recht'); } else if (fase === 'hak') zeg('Tik op de gele knop om te hakken.'); else zegNu(); };
+$('lees').onclick = zegNu;
+function naarStart() { ronde++; fase = ''; bezig = false; stukjes = []; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+$('recepten').innerHTML = Object.entries(RECEPT).map(([k,[n,p]]) => `<button data-r="${k}"><b>${p}</b>${n}</button>`).join(''); document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => begin(b.dataset.r)); $('leren').onclick = leren; $('terug').onclick = naarStart;
+const toonWaar = () => document.querySelectorAll('[data-waar]').forEach(b => b.setAttribute('aria-pressed',b.dataset.waar === waar)); document.querySelectorAll('[data-waar]').forEach(b => b.onclick = () => { waar = b.dataset.waar; bewaar('groente-waar',waar); tikGeluid(); toonWaar(); }); toonWaar();
+</script>
+</body>
+</html>

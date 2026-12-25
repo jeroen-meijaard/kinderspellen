@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Muziek maken</title>
+<meta name="claude:search" content="Muziekspel in 3D voor kinderen om instrumenten te leren kennen: piano, gitaar, viool, cello, blokfluit, trompet, saxofoon, drumstel, xylofoon en harp. Zelf spelen, een liedje meespelen, raden welk instrument je hoort en bijhouden wat je het leukst vindt.">
+<meta name="theme-color" content="#5a2f7d">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#5a2f7d}
+#start{gap:16px}#start h1{font-size:clamp(34px,8vw,58px)}
+#kiezen{max-width:680px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}#kiezen button{min-height:104px;font-size:16px;position:relative}#kiezen img{width:74px;height:74px}
+#kiezen i{position:absolute;right:5px;top:4px;font-size:14px;font-style:normal}
+.rij2{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.rij2 .groot{font-size:20px;min-height:58px;padding:0 20px}
+#paneel{padding-left:8px;padding-right:8px}
+#knoppen{display:flex;gap:4px;width:100%;max-width:720px;margin:0 auto;height:170px;touch-action:none;position:relative}
+#knoppen button{flex:1;border-radius:0 0 14px 14px;color:#fff;font-size:20px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 10px;box-shadow:0 5px 0 #0003;touch-action:none;pointer-events:auto;min-width:0}
+#knoppen button.aan{transform:translateY(4px);box-shadow:none;filter:brightness(1.18)}
+#knoppen button.nu::before{content:"";position:absolute;top:-4px;width:26px;height:26px;border-radius:50%;background:var(--geel);box-shadow:0 0 0 4px #fff,0 3px 8px #0005;animation:wip .6s infinite alternate}
+#knoppen button.nu{outline:5px solid var(--geel);outline-offset:-3px;z-index:1}
+@keyframes wip{to{transform:translateY(12px)}}
+.piano button{background:#fff!important;color:var(--inkt)!important;border:1px solid #cfc6b4}.piano button span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:17px}
+.piano .zwart{position:absolute!important;top:0;width:8%;height:58%;background:#22242b!important;border:0;z-index:2;border-radius:0 0 9px 9px!important;flex:none!important;transform:translateX(-50%)}.piano .zwart.aan{transform:translate(-50%,3px)}
+.snaren{background:#8a5a32;border-radius:18px;overflow:hidden;cursor:pointer}.snaren button{background:none!important;box-shadow:none!important;border-radius:0!important;position:relative}.snaren button::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:var(--d,4px);transform:translateX(-50%);background:linear-gradient(90deg,#fff,#c9b37a)}.snaren button.aan::after{animation:tril .07s 5 alternate}
+.harp button::after{background:var(--c)}.snaren button b{position:relative;z-index:1;background:#0006;border-radius:9px;padding:1px 7px;font-size:15px}
+@keyframes tril{from{margin-left:-3px}to{margin-left:3px}}
+.trommels{flex-wrap:wrap;gap:8px!important;height:auto!important;max-width:520px!important}.trommels button{flex:1 0 30%;min-height:82px;border-radius:22px!important;align-items:center!important;flex-direction:column;font-size:15px!important;padding:4px!important}.trommels b{font-size:30px;line-height:1.1}
+#akkoord{display:flex;gap:8px;justify-content:center}#akkoord button{flex:1;max-width:120px;min-height:52px;border-radius:16px;background:#fff;color:var(--inkt);font-size:21px;box-shadow:0 3px 0 #0002}#akkoord button[aria-pressed=true]{background:var(--inkt);color:#fff}#akkoord button.nu{outline:5px solid var(--geel)}
+#onder{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}#onder button{min-height:46px;border-radius:16px;padding:0 14px;background:#0000000f;color:var(--inkt);font-size:16px}#onder button[aria-pressed=true]{background:var(--inkt);color:#fff}
+#hart button{font-size:25px;padding:0 5px;background:none;filter:grayscale(1);opacity:.35}#hart button.vol{filter:none;opacity:1}
+#titel{font-size:21px;text-align:center;line-height:1.2}#titel small{display:block;font-size:16px;font-weight:600}
+#raadkeuze{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:560px;width:100%;margin:0 auto}#raadkeuze button{min-height:112px;border-radius:20px;background:#fff;color:var(--inkt);font-size:17px;box-shadow:0 5px 0 #0002}#raadkeuze img{width:78px;height:78px;display:block;margin:0 auto}
+#top ol{list-style:none;padding:0;display:grid;gap:8px;width:min(92vw,560px);text-align:left}#top li{background:var(--creme);color:var(--inkt);border-radius:18px;padding:6px 14px;display:flex;align-items:center;gap:12px;font-size:20px}#top li img{width:58px;height:58px}#top li span{flex:1}#top li small{display:block;font-size:15px;font-weight:600;opacity:.75}
+@media (orientation:landscape){#knoppen{height:200px}#raadkeuze{grid-template-columns:1fr}#raadkeuze button{min-height:84px;display:flex;align-items:center;gap:12px;padding:0 12px}#raadkeuze img{width:64px;height:64px;margin:0}.breed#spel{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}.breed #paneel{border-radius:28px 28px 0 0;margin:-26px 0 0;overflow:visible}.breed #boven{right:0}}
+@media (orientation:landscape) and (max-height:480px){#knoppen{height:104px}#knoppen.snaren{height:76px!important}.trommels button{flex:1 0 14%;min-height:64px}#kiezen{grid-template-columns:repeat(5,1fr);max-width:none}#kiezen button{min-height:70px;font-size:13px}#kiezen img{width:44px;height:44px}#titel small{display:none}#onder button{min-height:38px;font-size:14px}#hart button{font-size:20px}#akkoord button{min-height:40px}#paneel{padding-bottom:36px}.rij2 .groot{min-height:46px;font-size:17px}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Muziek maken</h1>
+  <div class="tegels" id="kiezen"></div>
+  <div class="rij2"><button class="groot" id="raden">👂 Raad het geluid</button><button class="groot" id="naarTop">❤️ Mijn lievelings</button></div>
+</main>
+
+<main id="top" class="scherm start" hidden>
+  <button class="rond" id="terugTop" aria-label="Terug" data-icoon="huis"></button>
+  <h1>Mijn lievelings</h1><ol id="toplijst"></ol>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar de instrumenten" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button>
+  </div></div>
+  <div id="paneel"></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const I = { // naam, soort, hoe je speelt, weetje voor kinderen en voor ouders
+  piano:['piano','toets','Druk op de toetsen.','In een piano slaan kleine hamertjes op snaren.'], gitaar:['gitaar','gitaar','Kies een akkoord en veeg over de snaren.','Een gitaar heeft zes snaren.'], viool:['viool','strijk','Houd een toets vast en beweeg heen en weer, net als een strijkstok.','Je strijkt met een stok vol paardenhaar.'],
+  cello:['cello','strijk','Houd een toets vast en beweeg heen en weer.','Een cello is zo groot dat je erbij gaat zitten.'], fluit:['blokfluit','blaas','Houd een toets vast, dan blaas je.','Met je vingers maak je de gaatjes dicht.'], trompet:['trompet','blaas','Houd een toets vast, dan blaas je.','Op een trompet tuit je je lippen: prrr!'],
+  sax:['saxofoon','blaas','Houd een toets vast, dan blaas je.','In een saxofoon trilt een dun rietje.'], drums:['drumstel','drums','Tik op de trommels.','Een drummer speelt met handen en voeten tegelijk.'], xylofoon:['xylofoon','toets','Tik op de gekleurde staven.','Lange staven klinken laag, korte klinken hoog.'], harp:['harp','harp','Veeg over de snaren.','Een grote harp heeft wel zevenenveertig snaren.']
+};
+const LIED = [['Vader Jacob',[1,2,3,1,1,2,3,1,3,4,5,3,4,5,5,6,5,4,3,1,5,6,5,4,3,1,1,5,1,1,5,1]],['Altijd is Kortjakje ziek',[1,1,5,5,6,6,5,4,4,3,3,2,2,1,5,5,4,4,3,3,2,5,5,4,4,3,3,2,1,1,5,5,6,6,5,4,4,3,3,2,2,1]]];
+const DRUMLES = [0,2,1,2,0,2,1,2,0,0,1,2,0,2,1,3], GITAARLES = ['C','C','G','G','Am','Am','F','F','C','G','C'];
+// ---------------------------------
+const KLEUR = ['#e0453a','#f0852d','#f0bd2c','#5fb54a','#2ba7a0','#3a7fd0','#7a5bc4','#d9539b'], TRAP = [0,2,4,5,7,9,11,12,14,16,17,19,21,23,24], hz = m => 440*2**((m-69)/12);
+const LAAG = {piano:60, viool:67, cello:43, fluit:72, trompet:60, sax:55, xylofoon:72, harp:55};
+const T = toneel($('vak'), {lucht:'#3b2059', grond:'#8a6aa0', oog:[0,2.7,11], kijk:[0,1.75,0], breed:5.6, hoog:4.9});
+let nu = null, plaat = {}, model, jongens = [], dans = 0, ronde = 0, les = null, stap = 0, akkoord = 'C', speelT = 0, vonk = [], bezig = false;
+
+// ---- Klanken: alles wordt hier berekend, er is geen geluidsbestand nodig ----
+const buf = {}; let uitgang = null;
+function uit2() { if (!uitgang || uitgang.context !== ctx) { uitgang = ctx.createDynamicsCompressor(); uitgang.threshold.value = -14; const g = ctx.createGain(); g.gain.value = .9; uitgang.connect(g).connect(ctx.destination); } return uitgang; }
+const kan = () => geluid && ctx && ctx.state === 'running';
+function maakBuf(k, duur, f) { if (buf[k]) return buf[k]; const n = Math.floor(ctx.sampleRate*duur), b = ctx.createBuffer(1,n,ctx.sampleRate); f(b.getChannelData(0),ctx.sampleRate,n); return buf[k] = b; }
+function snaar(f, helder, demp) { return (d,sr,n) => { const L = Math.max(2,Math.round(sr/f-.5)), r = new Float32Array(L); let v = 0; for (let i = 0; i < L; i++) { v = v*(1-helder)+(Math.random()*2-1)*helder; r[i] = v; } let p = 0, m = 0; for (let i = 0; i < n; i++) { const q = (p+1)%L; d[i] = r[p]; r[p] = (r[p]+r[q])*.5*demp; p = q; m = Math.max(m,Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] = d[i]/(m||1)*Math.min(1,(n-i)/2000); }; }
+function boventonen(f, lijst) { return (d,sr,n) => { for (const [h,a,t] of lijst) { const w = 2*Math.PI*f*h/sr; if (f*h > sr/2.2) continue; for (let i = 0; i < n; i++) d[i] += a*Math.sin(w*i)*Math.exp(-i/sr/t); } for (let i = 0; i < 120; i++) d[i] *= i/120; for (let i = 0; i < 1500; i++) d[n-1-i] *= i/1500; }; }
+function ruis(t, hp, vol, toonF) { return (d,sr,n) => { let l = 0; for (let i = 0; i < n; i++) { const r = Math.random()*2-1, h = r-l; l += (r-l)*hp; d[i] = h*vol*Math.exp(-i/sr/t)+(toonF ? .5*Math.sin(2*Math.PI*toonF*i/sr)*Math.exp(-i/sr/.09) : 0); } }; }
+function speelBuf(b, vol = .5, wanneer = 0) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(uit2()); s.start(ctx.currentTime+wanneer); return s; }
+function tokkel(i, m, w = 0) { // eenmalige noot
+  if (!kan()) return; const f = hz(m); if (i === 'piano') speelBuf(maakBuf('p'+m,2.4,boventonen(f,[[1,.5,.9],[2.001,.26,.6],[3.004,.13,.42],[4.01,.08,.3],[5.02,.05,.2],[6.03,.03,.14],[.5,.02,.5]])),.62,w);
+  if (i === 'xylofoon') speelBuf(maakBuf('x'+m,1.1,boventonen(f,[[1,.6,.32],[3.93,.22,.09],[9.2,.1,.035]])),.7,w); if (i === 'gitaar') speelBuf(maakBuf('g'+m,2.6,snaar(f,.5,.9965)),.42,w); if (i === 'harp') speelBuf(maakBuf('h'+m,2.8,snaar(f,.22,.9985)),.5,w);
+}
+function trom(n) { if (!kan()) return; const t = ctx.currentTime; const zak = (a,b,d,v) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(a,t); o.frequency.exponentialRampToValueAtTime(b,t+d*.6); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(uit2()); o.start(t); o.stop(t+d); };
+  if (n === 0) zak(150,44,.42,1); if (n === 1) speelBuf(maakBuf('sn',.3,ruis(.085,.12,.75,185)),.75); if (n === 2) speelBuf(maakBuf('hh',.12,ruis(.028,.85,.7)),.5); if (n === 3) speelBuf(maakBuf('cr',1.7,ruis(.5,.72,.65)),.5); if (n === 4) zak(210,120,.34,.75); if (n === 5) zak(125,68,.45,.85); }
+function houd(i, m) { // aanhoudende toon: blazen of strijken
+  if (!kan()) return null; const f = hz(m), t = ctx.currentTime, g = ctx.createGain(), fl = ctx.createBiquadFilter(), o = [], lfo = ctx.createOscillator(), lg = ctx.createGain(), n = {i}; g.gain.value = 0; fl.type = 'lowpass'; const osc = (type,ff,v,ontst = 0) => { const a = ctx.createOscillator(), b = ctx.createGain(); a.type = type; a.frequency.value = ff; a.detune.value = ontst; b.gain.value = v; a.connect(b).connect(fl); lg.connect(a.detune); a.start(); o.push(a); };
+  lfo.frequency.value = i === 'fluit' ? 4.6 : 5.6; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime({fluit:7,trompet:6,sax:14,viool:15,cello:13}[i],t+.5); lfo.connect(lg); lfo.start(); o.push(lfo);
+  if (i === 'fluit') { fl.frequency.value = f*4; osc('sine',f,.5); osc('sine',f*2,.07); osc('triangle',f,.12); const r = ctx.createBufferSource(), rf = ctx.createBiquadFilter(), rg = ctx.createGain(); r.buffer = maakBuf('lucht',1.5,d => { for (let k = 0; k < d.length; k++) d[k] = Math.random()*2-1; }); r.loop = true; rf.type = 'bandpass'; rf.frequency.value = f*2; rf.Q.value = 2; rg.gain.value = .045; r.connect(rf).connect(rg).connect(g); r.start(); o.push(r); }
+  if (i === 'trompet') { osc('sawtooth',f,.3); osc('square',f,.06); fl.frequency.setValueAtTime(f*1.2,t); fl.frequency.exponentialRampToValueAtTime(f*6.5,t+.09); fl.frequency.exponentialRampToValueAtTime(f*4.4,t+.4); fl.Q.value = 1.2; }
+  if (i === 'sax') { osc('sawtooth',f,.22); osc('square',f,.16,5); osc('sine',f*2,.08); fl.frequency.setValueAtTime(f*2,t); fl.frequency.exponentialRampToValueAtTime(f*4.2,t+.12); fl.Q.value = 3.2; }
+  if (i === 'viool' || i === 'cello') { osc('sawtooth',f,.24); osc('sawtooth',f,.15,7); fl.frequency.value = i === 'viool' ? 3600 : 1500; fl.Q.value = 1.4; }
+  fl.connect(g).connect(uit2()); n.vol = (v,s = .07) => g.gain.setTargetAtTime(v,ctx.currentTime,s); n.stop = () => { n.vol(0,.06); o.forEach(a => a.stop(ctx.currentTime+.45)); }; n.vol(i === 'viool' || i === 'cello' ? .32 : .55,i === 'fluit' ? .05 : .03); return n;
+}
+const AKK = {C:[48,52,55,60,64,67], G:[43,47,50,55,59,67], Am:[45,52,57,60,64,69], F:[41,48,53,57,60,65]};
+
+// ---- Instrumenten in 3D, staand op y = 0 ----
+const GOUD = () => mat('#e9b83a',.22,{metalness:.35}), HOUT = '#b5672f';
+const bocht = (p,r,k,n = 60) => vorm(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q))),n,r,16),k);
+function klankkast(s, k, dik) { // achtvormige kast
+  const sh = new THREE.Shape(); sh.moveTo(0,-1.05*s); sh.bezierCurveTo(1.05*s,-1.05*s,1*s,-.1*s,.5*s,.05*s); sh.bezierCurveTo(.45*s,.2*s,.85*s,.35*s,.72*s,.75*s); sh.bezierCurveTo(.6*s,1.05*s,.2*s,1.02*s,0,1*s); sh.bezierCurveTo(-.2*s,1.02*s,-.6*s,1.05*s,-.72*s,.75*s); sh.bezierCurveTo(-.85*s,.35*s,-.45*s,.2*s,-.5*s,.05*s); sh.bezierCurveTo(-1*s,-.1*s,-1.05*s,-1.05*s,0,-1.05*s);
+  const g = new THREE.ExtrudeGeometry(sh,{depth:dik,bevelSize:.04,bevelThickness:.04,bevelSegments:4,curveSegments:26}); g.translate(0,0,-dik/2); return vorm(g,mat(k,.3));
+}
+function instrument(i) {
+  const g = groep(); if (i === 'piano') { g.add(blok(3,1.5,.7,.08,'#26282f',[0,1.35,-.35]), blok(3.1,.12,.85,.04,'#33363f',[0,2.14,-.35]), blok(3,.16,.75,.05,'#26282f',[0,1.02,.3]), blok(1.2,.75,.05,.04,'#fffdf5',[0,1.75,.08])); for (const x of [-1.35,1.35]) g.add(blok(.18,1,.2,.05,'#26282f',[x,.5,.5])); g.children[3].rotation.x = -.18; g.add(blok(3,.7,.3,.05,'#26282f',[0,.4,-.45])); for (let k = 0; k < 21; k++) g.add(blok(.125,.07,.52,.015,'#fffdf5',[(k-10)*.133,1.13,.38])); for (let k = 0; k < 20; k++) if (![2,6].includes(k%7)) g.add(blok(.07,.08,.3,.015,'#17181c',[(k-9.5)*.133,1.19,.28])); for (let k = 0; k < 5; k++) g.add(buis([-.45,1.6+k*.07,.12+k*-.012],[.45,1.6+k*.07,.12-k*.012],.006,'#555')); }
+  if (i === 'gitaar') { const k = klankkast(.78,'#d99a4e',.3); k.position.y = 1; g.add(k, cil(.21,.21,.02,'#3a2417',[0,1.18,.2],40), ring(.23,.02,'#5a3a22',[0,1.18,.2]), blok(.2,1.55,.1,.03,'#6b4326',[0,2.35,.16]), blok(.3,.42,.09,.05,'#6b4326',[0,3.25,.14]), blok(.5,.08,.07,.02,'#3a2417',[0,.72,.21])); g.children[1].rotation.x = Math.PI/2; for (let s = 0; s < 6; s++) { const x = (s-2.5)*.03; g.add(buis([x*1.5,.72,.25],[x,3.1,.23],.006,'#fff3d0')); } for (let f = 0; f < 8; f++) g.add(blok(.2,.012,.02,.004,'#d9d2c0',[0,1.8+f*.17,.215])); for (const x of [-1,1]) for (let q = 0; q < 3; q++) g.add(bol(.045,'#f4efe2',[x*.19,3.13+q*.13,.14])); g.rotation.z = -.22; }
+  if (i === 'viool' || i === 'cello') { const c = i === 'cello', k = klankkast(.62,c ? '#9c4a20' : '#b5582a',.2); k.position.y = 1.05; g.add(k, blok(.13,1.25,.08,.03,'#22180f',[0,1.95,.18]), blok(.12,.45,.1,.04,'#7a3a18',[0,2.55,.1]), bol(.1,'#7a3a18',[0,2.82,.12]), blok(.3,.16,.05,.02,'#e6c08a',[0,.95,.2]), blok(.13,.42,.05,.03,'#22180f',[0,.62,.17]), blok(.22,.08,.1,.04,'#22180f',[-.12,.42,.15])); for (const x of [-1,1]) { const f = vorm(new THREE.TorusGeometry(.1,.016,8,20,4),'#22180f',[x*.24,1,.145]); f.scale.set(.45,1.2,1); g.add(f); for (let q = 0; q < 2; q++) g.add(buis([x*.05,2.5+q*.13,.1],[x*.2,2.5+q*.13,.1],.022,'#22180f')); } for (let s = 0; s < 4; s++) { const x = (s-1.5)*.03; g.add(buis([x*1.8,.75,.21],[x*1.6,1.03,.29],.006,'#eee'), buis([x*1.6,1.03,.29],[x,2.45,.21],.006,'#eee')); } const st = groep(buis([-1.25,0,0],[1.25,0,0],.022,'#5a2f18'), blok(2.3,.02,.05,.008,'#fff6e0',[0,-.08,0]), blok(.12,.1,.06,.02,'#22180f',[1.12,-.05,0])); st.position.set(.15,1.28,.36); st.rotation.z = c ? .06 : .16; st.name = 'stok'; g.add(st); if (c) { g.add(cil(.02,.02,.5,'#aaa',[0,.2,0],8)); g.scale.setScalar(1.12); } else { g.scale.setScalar(.95); g.position.y = .3; const o = g; return groep(o); } }
+  if (i === 'fluit') { const l = '#f3e6c8', b = '#7a4526'; g.add(cil(.13,.12,1.7,l,[0,1.5,0]), cil(.17,.15,.2,b,[0,.68,0]), cil(.17,.17,.18,b,[0,2.3,0]), cil(.1,.16,.42,l,[0,2.6,0]), blok(.13,.08,.03,.02,'#4a2a17',[0,2.42,.15])); for (let q = 0; q < 7; q++) g.add(cil(.035,.035,.03,'#4a2a17',[q === 6 ? .05 : 0,2.05-q*.18,.125],16).rotateX(Math.PI/2)); g.rotation.z = -.3; }
+  if (i === 'trompet') { const k = GOUD(); g.add(bocht([[-1.5,1.9,0],[.7,1.9,0],[1.05,1.65,0],[.7,1.4,0],[-.6,1.4,0],[-.9,1.65,.08],[-.6,1.9,.12],[.2,1.9,.12]],.06,k,120)); const hoorn = vorm(new THREE.LatheGeometry([[.06,0],[.08,.4],[.14,.7],[.28,.9],[.5,1]].map(p => new THREE.Vector2(...p)),40),mat('#e9b83a',.22,{metalness:.35,side:THREE.DoubleSide}),[.75,1.9,.12]); hoorn.rotation.z = -Math.PI/2; g.add(hoorn, cil(.1,.06,.16,k,[-1.55,1.9,0],20)); g.children[2].rotation.z = Math.PI/2; for (let q = 0; q < 3; q++) g.add(cil(.09,.09,.62,k,[-.2+q*.22,1.65,.06],20), cil(.035,.035,.14,'#ddd',[-.2+q*.22,2.02,.06],10), cil(.075,.075,.04,'#fffaf0',[-.2+q*.22,2.1,.06],20)); }
+  if (i === 'sax') { const k = GOUD(), b = '#e9b83a'; g.add(bocht([[-.55,2.85,0],[-.2,2.95,0],[-.05,2.7,0]],.05,k), vorm(new THREE.CylinderGeometry(.09,.17,1.8,24),k,[-.02,1.75,0]), bocht([[0,.88,0],[.03,.55,0],[.35,.4,0],[.65,.55,0],[.72,.9,0]],.19,k)); const h = vorm(new THREE.LatheGeometry([[.19,0],[.24,.45],[.34,.75],[.5,.92]].map(p => new THREE.Vector2(...p)),36),mat(b,.22,{metalness:.35,side:THREE.DoubleSide}),[.72,.88,0]); h.rotation.z = -.14; g.add(h, buis([-.72,2.72,0],[-.5,2.86,0],.065,'#22242b')); for (let q = 0; q < 7; q++) g.add(cil(.085,.085,.05,'#fff6dc',[-.01,2.4-q*.22,.13+q*.007],20).rotateX(Math.PI/2)); g.add(buis([-.2,2.4,.08],[-.24,1.1,.12],.02,k)); g.scale.setScalar(1.05); }
+  if (i === 'drums') { const tr = (r,h,k,p,x = 0,z = 0) => { const t = groep(cil(r,r,h,mat(k,.3),[0,0,0]), cil(r*.96,r*.96,.03,'#fffdf5',[0,h/2+.01,0]), vorm(new THREE.TorusGeometry(r,.03,8,40).rotateX(Math.PI/2),'#d5d9de',[0,h/2,0]), vorm(new THREE.TorusGeometry(r,.03,8,40).rotateX(Math.PI/2),'#d5d9de',[0,-h/2,0])); t.position.set(...p); t.rotation.set(x,0,z); g.add(t); return t; }; tr(.8,.7,'#d9343f',[0,.82,0],Math.PI/2); tr(.42,.3,'#d9343f',[-1,1.05,.35],.2); tr(.36,.34,'#d9343f',[-.4,1.95,-.05],.5); tr(.36,.34,'#d9343f',[.4,1.95,-.05],.5); tr(.5,.6,'#d9343f',[1.15,.75,.35],.15); for (const [x,y,z,r] of [[-1.6,1.55,.15,.45],[1.35,2.45,-.2,.55],[-1.05,2.5,-.3,.48]]) { g.add(cil(.025,.025,y,'#b9bec6',[x,y/2,z],10)); const b = cil(r,r,.025,mat('#f1c94b',.2,{metalness:.4}),[x,y,z]); b.rotation.x = .22; g.add(b, bol(.06,'#f1c94b',[x,y+.04,z])); } }
+  if (i === 'xylofoon') { for (const z of [-.3,.3]) { const b = buis([-1.5,1,z*1.7],[1.5,1,z*.95],.05,'#8a5a32'); g.add(b); } for (let q = 0; q < 8; q++) { const b = blok(.3,.09,1.35-q*.08,.04,mat(KLEUR[q],.3),[(q-3.5)*.37,1.1,0]); b.name = 'staaf'+q; g.add(b); } for (const x of [-1.35,1.35]) for (const z of [-.42,.42]) g.add(cil(.04,.05,1,'#8a5a32',[x,.5,z],12)); for (const x of [-.5,.6]) g.add(buis([x,1.35,.2],[x+.25,1.75,1],.025,'#e7c08a'), bol(.09,'#e0453a',[x,1.33,.17])); g.rotation.x = .28; g.position.y = .15; return groep(g); }
+  if (i === 'harp') { const k = GOUD(); g.add(bocht([[-.75,.35,0],[-.85,1.6,0],[-.8,2.9,0]],.09,k), bocht([[-.8,2.9,0],[-.3,3.1,0],[.15,2.75,0],[.6,2.75,0],[1,2.9,0]],.09,k), bocht([[-.75,.35,0],[.1,1.4,0],[1,2.9,0]],.14,mat(HOUT,.35)), blok(1,.22,.7,.08,'#e9b83a',[-.6,.14,0]), bol(.15,k,[-.8,3,0])); for (let q = 0; q < 14; q++) { const f = (q+1)/15, x = -.75+f*1.7; g.add(buis([x,.45+f*2.1,0],[x,2.95-Math.sin(f*3)*.12,0],.008,q%7 === 0 ? '#e0453a' : q%7 === 3 ? '#3a7fd0' : '#fff8e6')); } }
+  return g;
+}
+const MAAT = {piano:.78, gitaar:.8, viool:1.05, cello:1.08, fluit:.95, trompet:.98, sax:.92, drums:.98, xylofoon:1.05, harp:.88};
+function podium() {
+  const s = T.scene; s.add(blok(16,.4,7,.1,'#a5683c',[0,-.2,-.6])); for (let i = -9; i < 10; i++) s.add(blok(.02,.01,7,.004,'#8a5430',[i*.8,.01,-.6])); for (let i = 0; i < 17; i++) s.add(cil(.42,.46,8,i%2 ? '#a8284a' : '#bd3557',[(i-8)*.72,3.6,-3.4],20)); for (let i = 0; i < 11; i++) s.add(bol(.75,i%2 ? '#d94b6c' : '#c53a5c',[(i-5)*1.2,5.1,-2.6],[1,.7,.4]));
+  for (const [x,k] of [[-2.6,'#ffd76a'],[0,'#ff9cc8'],[2.6,'#8fd4ff']]) { const c = vorm(new THREE.ConeGeometry(1.35,6,36,1,true),new THREE.MeshBasicMaterial({color:k,transparent:true,opacity:.11,side:THREE.DoubleSide,depthWrite:false}),[x*.8,3,-1]); c.castShadow = c.receiveShadow = false; s.add(c); }
+  for (const [w,x] of [['mats',-1.95],['finn',1.95]]) { const p = persoon(w); p.scale.setScalar(.62); p.position.set(x,0,.2); p.rotation.y = x < 0 ? .3 : -.3; s.add(p); jongens.push(p); } model = groep(); s.add(model);
+  T.elke = (t,dt) => { dans = Math.max(0,dans-dt*1.1); jongens.forEach((p,i) => { leef(p,t,i); const d = Math.min(1,dans); p.position.y = Math.abs(Math.sin(t*7+i*1.4))*.22*d; p.userData.arm.forEach((a,j) => { a.rotation.z = (j ? -1 : 1)*(.22+d*(1.3+Math.sin(t*9+i+j)*.4)); }); p.rotation.z = Math.sin(t*7+i)*.07*d; }); if (model.children[0]) { const m = model.children[0]; m.rotation.y = Math.sin(t*.6)*.22; const st = m.getObjectByName('stok'); if (st) st.position.x = .15+(strijkt ? Math.sin(t*6)*.45 : 0); }
+    vonk = vonk.filter(v => { const u = v.userData; u.t += dt; v.position.y += dt*1.5; v.position.x += Math.sin(u.t*4+u.f)*dt*.5; v.scale.setScalar(u.m*Math.max(.01,Math.sin(Math.min(1,u.t/1.5)*Math.PI))); if (u.t < 1.5) return true; T.scene.remove(v); return false; }); if (!$('spel').hidden && nu && dans > 0) { speelT += dt; if (speelT > 3) bewaarTijd(); } };
+}
+if (T) podium();
+function noot3d(k) { dans = 1; if (vonk.length > 24) return; const m = mat(k,.3,{emissive:k,emissiveIntensity:.35}), v = groep(bol(.13,m,[0,0,0],[1.2,.9,.6]), buis([.13,0,0],[.13,.5,0],.028,m), blok(.2,.08,.05,.02,m,[.22,.46,0])); v.position.set((Math.random()-.5)*2.2,1.8+Math.random()*.6,1); v.userData = {t:0,m:.9+Math.random()*.4,f:Math.random()*6}; v.scale.setScalar(.01); v.traverse(o => o.castShadow = false); T.scene.add(v); vonk.push(v); }
+function maakPlaatjes() { if (plaat.piano || !T) return; const r = Object.keys(I), p = plaatjes(r.map(i => { const g = groep(instrument(i)); g.scale.setScalar(MAAT[i]*.92); return g; }),{oog:[0,2,8],kijk:[0,1.42,0],fov:21,maat:180}); r.forEach((k,i) => plaat[k] = p[i]); }
+function zetModel(i) { model.clear(); const g = groep(instrument(i)); model.add(g); T.tween(.5,x => g.scale.setScalar(Math.max(.01,x)*MAAT[i]),null,'veer'); }
+
+// ---- Spelen ----
+let strijkt = false; const vingers = new Map();
+function open(i) {
+  ronde++; nu = i; les = null; stap = 0; $('start').hidden = true; $('spel').hidden = false; $('spel').classList.add('breed'); if (T) { T.pas(); zetModel(i); } $('teller').textContent = ''; paneel(); zeg(`De ${I[i][0]}. ${I[i][3]}`); uitleg(I[i][2]);
+}
+function paneel() {
+  const [naam,soort,,feit] = I[nu], gewoon = soort !== 'drums' && soort !== 'gitaar'; let k = '';
+  if (soort === 'drums') k = `<div id="knoppen" class="trommels">${[['🦶','grote trom'],['🥁','kleine trom'],['🎩','hihat'],['💥','bekken'],['🛢️','hoge tom'],['🪘','lage tom']].map(([e,n],j) => `<button data-n="${j}" style="background:${KLEUR[j]}"><b>${e}</b>${n}</button>`).join('')}</div>`;
+  else if (soort === 'gitaar') k = `<div id="akkoord">${Object.keys(AKK).map(a => `<button data-a="${a}" aria-pressed="${a === akkoord}">${a}</button>`).join('')}</div><div id="knoppen" class="snaren" style="height:120px">${[0,1,2,3,4,5].map(j => `<button data-n="${j}" style="--d:${8-j}px" aria-label="snaar ${j+1}"></button>`).join('')}</div>`;
+  else if (soort === 'harp') k = `<div id="knoppen" class="snaren harp">${TRAP.map((_,j) => `<button data-n="${j}" style="--c:${KLEUR[j%7]};--d:${6-j*.25}px" aria-label="snaar ${j+1}">${j < 8 ? `<b>${j+1}</b>` : ''}</button>`).join('')}</div>`;
+  else k = `<div id="knoppen" class="${nu === 'piano' ? 'piano' : ''}">${KLEUR.map((c,j) => `<button data-n="${j}" style="background:${c}${nu === 'xylofoon' ? `;height:${100-j*5}%;border-radius:12px` : ''}"><span style="background:${nu === 'piano' ? c : 'none'}">${j+1}</span></button>`).join('')}${nu === 'piano' ? [[1,1],[3,2],[6,4],[8,5],[10,6]].map(([h,p]) => `<button class="zwart" data-h="${h}" style="left:${p*12.5}%" aria-label="zwarte toets"></button>`).join('') : ''}</div>`;
+  const h = lees('muziek-hart',{})[nu] ?? 0;
+  $('paneel').innerHTML = `<div id="titel">${les ? `${les.naam}<small>Volg de gele stip</small>` : `De ${naam}<small>${feit}</small>`}</div>${k}<div id="onder">${(gewoon ? LIED.map(([n],j) => [n,j]) : [['Speel mee',0]]).map(([n,j]) => `<button data-les="${j}" aria-pressed="${les?.nr === j}">🎵 ${n}</button>`).join('')}<span id="hart" role="group" aria-label="Hoe leuk vind je dit?">${[1,2,3].map(n => `<button data-hart="${n}" class="${n <= h ? 'vol' : ''}" aria-label="${n} van 3 hartjes">❤️</button>`).join('')}</span></div>`;
+  document.querySelectorAll('[data-les]').forEach(b => b.onclick = () => { const j = +b.dataset.les; if (les?.nr === j) { les = null; paneel(); return uitleg(I[nu][2]); } les = soort === 'drums' ? {nr:0,naam:'Drumles',rij:DRUMLES} : soort === 'gitaar' ? {nr:0,naam:'Akkoordenles',rij:GITAARLES} : {nr:j,naam:LIED[j][0],rij:LIED[j][1].map(n => n-1)}; stap = 0; paneel(); wijs(); uitleg(soort === 'gitaar' ? 'Kies het gele akkoord en veeg over de snaren.' : 'Speel de toets met de gele stip.'); zeg('Speel mee! Volg de gele stip.'); });
+  document.querySelectorAll('[data-hart]').forEach(b => b.onclick = () => { const o = lees('muziek-hart',{}), n = +b.dataset.hart; o[nu] = o[nu] === n ? n-1 : n; bewaar('muziek-hart',o); document.querySelectorAll('[data-hart]').forEach(x => x.classList.toggle('vol',+x.dataset.hart <= o[nu])); goedGeluid(); if (o[nu] === 3) zeg('Dit vind jij heel leuk!'); });
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { akkoord = b.dataset.a; document.querySelectorAll('[data-a]').forEach(x => x.setAttribute('aria-pressed',x === b)); }); hangAan(); wijs();
+}
+function wijs() { document.querySelectorAll('#paneel .nu').forEach(b => b.classList.remove('nu')); if (!les) return; const w = les.rij[stap]; document.querySelector(I[nu][1] === 'gitaar' ? `[data-a="${w}"]` : `#knoppen [data-n="${w}"]`)?.classList.add('nu'); $('teller').textContent = `${stap} / ${les.rij.length}`; }
+function gespeeld(w) { if (!les || w !== les.rij[stap]) return; if (++stap >= les.rij.length) { const n = les.naam; les = null; $('teller').textContent = ''; losAlles(); const r = ronde; setTimeout(() => { if (r === ronde) { paneel(); feest('🎶','Wat een mooi concert!',`Je speelde ${n} op de ${I[nu][0]}.`,[['Verder spelen',() => {}],['Ander instrument',naarStart]]); } },700); } else wijs(); }
+function hangAan() {
+  const kn = $('knoppen'); kn.oncontextmenu = e => e.preventDefault(); const bij = e => document.elementFromPoint(e.clientX,e.clientY)?.closest('#knoppen button');
+  kn.onpointerdown = e => { e.preventDefault(); wekGeluid(); try { kn.setPointerCapture(e.pointerId); } catch {} const v = {b:null,n:null,x:e.clientX,y:e.clientY,t:performance.now()}; vingers.set(e.pointerId,v); raak(v,bij(e)); if (I[nu][1] === 'gitaar') v.sl = new Set([v.b?.dataset.n]); };
+  kn.onpointermove = e => { const v = vingers.get(e.pointerId); if (!v) return; const b = bij(e); if (b && b !== v.b) { if (I[nu][1] === 'gitaar' && v.b) { const a = +v.b.dataset.n, z = +b.dataset.n; for (let j = a+Math.sign(z-a); j !== z; j += Math.sign(z-a)) klink(kn.children[j],v); } if (I[nu][1] !== 'drums') raak(v,b); } if (v.n && I[nu][1] === 'strijk') { v.weg = (v.weg ?? 0)+Math.hypot(e.clientX-v.x,e.clientY-v.y); v.n.vol(.62,.05); clearTimeout(v.k); v.k = setTimeout(() => v.n?.vol(.22,.18),160); } v.x = e.clientX; v.y = e.clientY; };
+  kn.onpointerup = kn.onpointercancel = e => los(e.pointerId); kn.querySelectorAll('button').forEach(b => { b.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { const v = {b:null,n:null}; vingers.set('t',v); raak(v,b); } }; b.onkeyup = () => los('t'); });
+}
+function raak(v, b) { if (!b) return; v.n?.stop(); v.n = null; v.b?.classList.remove('aan'); v.b = b; klink(b,v); }
+function klink(b, v) {
+  if (!b) return; const soort = I[nu][1], n = b.dataset.n === undefined ? -1 : +b.dataset.n; b.classList.remove('aan'); void b.offsetWidth; b.classList.add('aan'); if (soort === 'gitaar' || soort === 'harp' || soort === 'drums') setTimeout(() => b.classList.remove('aan'),380);
+  if (soort === 'drums') trom(n); else if (soort === 'gitaar') tokkel('gitaar',AKK[akkoord][n]); else if (soort === 'strijk' || soort === 'blaas') { v.n = houd(nu,LAAG[nu]+TRAP[n]); strijkt = soort === 'strijk'; } else tokkel(nu,LAAG[nu]+(n < 0 ? +b.dataset.h : TRAP[n]));
+  if (nu === 'xylofoon' && n >= 0) { const s = model.getObjectByName('staaf'+n); if (s) T.tween(.3,x => s.position.y = 1.1-.09*Math.sin(x*Math.PI),null,'recht'); } noot3d(KLEUR[Math.max(0,n)%8]); if (soort === 'gitaar') { v.veeg = (v.veeg ?? 0)+1; if (v.veeg >= 3 && !v.klaar) { v.klaar = true; gespeeld(akkoord); } } else gespeeld(n);
+}
+function los(id) { const v = vingers.get(id); if (!v) return; clearTimeout(v.k); v.n?.stop(); v.n = null; v.b?.classList.remove('aan'); vingers.delete(id); if (![...vingers.values()].some(q => q.n)) strijkt = false; }
+const losAlles = () => { for (const id of [...vingers.keys()]) los(id); };
+function bewaarTijd() { if (!nu || speelT < .5) return; const o = lees('muziek-tijd',{}); o[nu] = Math.round((o[nu] ?? 0)+speelT); speelT = 0; bewaar('muziek-tijd',o); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) losAlles(); });
+
+// ---- Raad het geluid ----
+let raadNr = 0, raadGoed = 0, raadRij = [], antwoord;
+function voorbeeld(i) { // een klein stukje muziek op dit instrument
+  if (!kan()) return; const r = ronde, m = [0,2,4,7,4]; if (i === 'drums') return [0,2,1,2,0,0,1,3].forEach((n,j) => setTimeout(() => { if (r === ronde) { trom(n); dans = 1; } },j*210)); if (i === 'gitaar') return ['C','F','G','C'].forEach((a,j) => AKK[a].forEach((n,q) => tokkel('gitaar',n,j*.5+q*.03)));
+  if (['piano','xylofoon','harp'].includes(i)) return m.forEach((n,j) => tokkel(i,LAAG[i]+n,j*.27)); m.forEach((n,j) => setTimeout(() => { if (r !== ronde) return; const h = houd(i,LAAG[i]+n); setTimeout(() => h?.stop(),j === 4 ? 700 : 270); },j*300));
+}
+function raden() { ronde++; nu = null; raadNr = raadGoed = 0; raadRij = hussel(Object.keys(I)).slice(0,6); $('start').hidden = true; $('spel').hidden = false; $('spel').classList.remove('breed'); if (T) T.pas(); raadVraag(); }
+function raadVraag() {
+  ronde++; antwoord = raadRij[raadNr]; bezig = false; model.clear(); const q = groep(blok(1.6,1.6,1.6,.25,'#ffc83d',[0,1,0]), ...[0,1,2].map(i => bol(.13,'#5a2f7d',[(i-1)*.4,1,.82]))); model.add(q); $('teller').textContent = `${raadNr+1} / ${raadRij.length}`; const o = hussel([antwoord,...hussel(Object.keys(I).filter(k => k !== antwoord)).slice(0,2)]);
+  $('paneel').innerHTML = `<div id="titel">Welk instrument hoor je?</div><div class="rijtje3"><button class="groot" id="nogeens">👂 Luister</button></div><div id="raadkeuze">${o.map(k => `<button data-k="${k}"><img src="${plaat[k]}" alt="">${I[k][0]}</button>`).join('')}</div>`; uitleg('Luister goed en kies.'); $('nogeens').onclick = () => { window.speechSynthesis?.cancel(); voorbeeld(antwoord); dans = 1; }; const r = ronde; setTimeout(() => { if (r === ronde) { voorbeeld(antwoord); dans = 1.6; } },500); let eerste = true;
+  document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (bezig) return; if (b.dataset.k !== antwoord) { eerste = false; b.style.opacity = .35; foutGeluid(); return zeg(`Dat is niet de ${I[b.dataset.k][0]}. Luister nog eens.`); } bezig = true; if (eerste) raadGoed++; goedGeluid(); zetModel(antwoord); dans = 2; $('titel').innerHTML = `Ja, de ${I[antwoord][0]}!<small>${I[antwoord][3]}</small>`; zeg(`Ja, de ${I[antwoord][0]}! ${I[antwoord][3]}`); const r2 = ronde; setTimeout(() => { if (r2 !== ronde) return; if (++raadNr < raadRij.length) raadVraag(); else feest('👂','Jij hebt goede oren!',`${raadGoed} van de ${raadRij.length} in één keer goed.`,[['Nog een keer',raden],['Stoppen',naarStart]]); },3200); });
+}
+// ---- Lievelings ----
+function toonTop() { maakPlaatjes(); $('start').hidden = true; $('top').hidden = false; const h = lees('muziek-hart',{}), t = lees('muziek-tijd',{}), r = Object.keys(I).filter(k => h[k] || t[k] > 5).sort((a,b) => (h[b] ?? 0)-(h[a] ?? 0) || (t[b] ?? 0)-(t[a] ?? 0)).slice(0,5); $('toplijst').innerHTML = r.length ? r.map((k,i) => `<li><img src="${plaat[k]}" alt=""><span>${i+1}. ${I[k][0]}<small>${t[k] ? (t[k] < 60 ? `${t[k]} seconden gespeeld` : `${Math.round(t[k]/60)} minuten gespeeld`) : 'nog kort gespeeld'}</small></span>${'❤️'.repeat(h[k] ?? 0)}</li>`).join('') : '<li>Speel eerst op een paar instrumenten en geef hartjes.</li>'; if (r[0]) zeg(`Jouw lieveling is de ${I[r[0]][0]}.`); }
+function tegels() { const h = lees('muziek-hart',{}); $('kiezen').innerHTML = Object.keys(I).map(k => `<button data-i="${k}">${plaat[k] ? `<img src="${plaat[k]}" alt="">` : ''}${I[k][0]}<i>${'❤️'.repeat(h[k] ?? 0)}</i></button>`).join(''); document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => open(b.dataset.i)); }
+function naarStart() { bewaarTijd(); losAlles(); ronde++; nu = null; les = null; window.speechSynthesis?.cancel(); $('spel').hidden = $('top').hidden = true; $('start').hidden = false; tegels(); }
+$('terug').onclick = $('terugTop').onclick = naarStart; $('raden').onclick = raden; $('naarTop').onclick = toonTop; maakPlaatjes(); tegels();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fietsen in De Meern</title>
+<meta name="claude:search" content="Verkeersspel in 3D voor kinderen in het oude deel van De Meern, met echte straten en huizen van OpenStreetMap. Mats en Finn fietsen over de Meernbrug naar de Marekerk en leren de verkeersregels.">
+<meta name="theme-color" content="#8c4a38">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<link rel="stylesheet" href="../samen/verkeer.css">
+<style>:root{--grond:#8c4a38}</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Fietsen in De Meern</h1>
+  <div class="kinderen">
+    <div class="kind"><button class="keuze" data-kind="mats"><span>Mats<small>Rustig ritje</small></span><b data-best="mats"></b></button><button class="fietskleur" data-kleur="mats" aria-label="Andere kleur fiets voor Mats">🎨</button></div>
+    <div class="kind"><button class="keuze" data-kind="finn"><span>Finn<small>Meer verkeer</small></span><b data-best="finn"></b></button><button class="fietskleur" data-kleur="finn" aria-label="Andere kleur fiets voor Finn">🎨</button></div>
+  </div>
+  <button class="groot" id="naarBorden">Borden leren</button>
+  <p class="klein">De straten en huizen zijn echt, het verkeer is verzonnen. Kijk buiten altijd zelf goed uit. Kaart: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a></p>
+</main>
+
+<main id="borden" class="scherm start" hidden>
+  <button class="rond" id="terugBorden" aria-label="Terug" data-icoon="huis"></button>
+  <h1>Verkeersborden</h1>
+  <div class="tegels" id="bordlijst"></div>
+  <div id="bordtekst">Tik op een bord.</div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"><div id="straat" hidden></div><div id="bron">© OpenStreetMap-bijdragers</div></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Stoppen" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="lees" aria-label="Zeg de vraag nog eens" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div></div>
+  <div id="paneel"></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script src="../samen/demeern.js"></script>
+<script>
+// ---- Oud De Meern: echte straten en huizen, verzonnen verkeer ----
+const schuin = (x,z,hoek,ver = 34) => { const c = Math.cos(hoek), n = Math.sin(hoek), o = 1.4; return {l:[[x-c*ver-n*-o,z-n*ver+c*o],[x+c*ver-n*-o*-1,z+n*ver+c*o]], r:[[x+c*ver+n*o,z+n*ver-c*o],[x-c*ver+n*o,z-n*ver-c*o]]}; };
+const WERELD = {id:'demeern', dieren:false, opzij:1.6, halve:2.8, paal:2.4, kijkje:[-40,40], ...DEMEERN,
+  stijl:{lucht:'#cfe3ee', gras:'#86a868', weg:'#a9776a', stoep:'#c6c0b6', fiets:'#b5483c', water:'#5f8fa0', oever:'#7d9a5c', muur:['#a65a44','#b86e52','#8f4d3c','#d9cdb8','#b57a5a','#9c5a48','#e4ddcf'], dak:['#5a4a48','#a5503a','#4c4f58','#8a4636'], deur:['#24463a','#2f3f6b','#7a2b2b','#e8e4da'], kerk:'#9a5843', blad:['#5d8a45','#789f55']},
+  punten:[{soort:'helm'},{soort:'bocht',kant:'links',op:[-198,72],ver:26},{soort:'rechts',op:[-120,113],kruis:{r:[[-125,152],[-111,113],[-128,109],[-150,102]]},knipje:.3,rem:.45,voor:'finn'},{soort:'bocht',kant:'links',op:[-58,131],ver:14},{soort:'haaien',op:[-30.5,140],kruis:{l:[[-8,96],[-20,143],[-32,186]].map(([x,z]) => [x-1.8,z]),r:[[-30,186],[-17,143],[-5,96]].map(([x,z]) => [x+1.8,z])},voor:'finn'},{soort:'strook',op:[-10,98]},{soort:'school',op:[0,56]},{soort:'licht',op:[14.5,-15],kruis:{l:[[-60,-47],[17,-26],[90,-5]],r:[[90,-9],[17,-30],[-60,-51]]}},{soort:'eenden',op:[22,-52]}],
+  extra(s) { // leuningen van de Meernbrug
+    for (const o of [-6.2,6.2]) { const a = [17.2+o,-33+o*.24], b = [21+o,-46.5+o*.24]; s.add(buis([a[0],1.05,a[1]],[b[0],1.05,b[1]],.09,'#ffffff')); for (let i = 0; i < 7; i++) { const x = a[0]+(b[0]-a[0])*i/6, z = a[1]+(b[1]-a[1])*i/6; s.add(buis([x,0,z],[x,1.05,z],.06,'#ffffff')); } } this.e = [0,1,2,3,4].map(i => { const e = eend(); e.position.set(-10+i*13,.05,-46+i*3); s.add(e); return e; }); },
+  leef(t) { this.e.forEach((e,i) => { e.position.y = -.05+Math.sin(t*1.7+i)*.04; e.rotation.y = 1.8+Math.sin(t*.3+i)*.8; }); },
+  eind:['Daar is de Marekerk. Bijna er!','Je fietste van de Ten Veldestraat over de Meernbrug naar de Marekerk.']};
+</script>
+<script src="../samen/verkeer.js"></script>
+</body>
+</html>

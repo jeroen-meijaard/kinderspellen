@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klokkijken</title>
+<meta name="claude:search" content="Klokkijkspel in 3D voor kinderen van 4 tot 7 jaar. Mats en Finn fietsen door hun dag; je zet de wijzers van een grote klok goed of zegt hoe laat het is. Hele uren, halve uren, kwartieren en vijf minuten.">
+<meta name="theme-color" content="#2c5d9c">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#2c5d9c}
+.keuze{min-height:72px}.keuze b{font-size:28px}
+#vraag{font-size:21px;line-height:1.25;text-align:center;max-width:560px;margin:0 auto}
+#vraag em{display:block;font-style:normal;font-size:34px;line-height:1.15;color:#b5432c}
+#vraag small{display:block;font-size:17px;font-weight:600;line-height:1.3;margin-top:4px}
+.antwoorden{display:grid;gap:8px;grid-template-columns:repeat(3,1fr);max-width:560px;width:100%;margin:0 auto}
+.antwoorden button{min-height:76px;border-radius:20px;background:#fff;color:var(--inkt);box-shadow:0 5px 0 #0002;font-size:19px;line-height:1.15;padding:6px}
+.antwoorden button:active{transform:translateY(3px);box-shadow:none}
+.antwoorden small{display:block;font-size:15px;opacity:.6}
+#paneel{min-height:212px}
+#wijzers{display:flex;gap:14px;justify-content:center;font-size:15px}#wijzers i{display:inline-block;width:26px;height:9px;border-radius:5px;margin-right:5px;vertical-align:middle}
+@media (orientation:landscape){#paneel{min-height:0}.antwoorden{grid-template-columns:1fr}.antwoorden button{min-height:60px}}
+@media (orientation:landscape) and (max-height:480px){#vraag{font-size:17px}#vraag em{font-size:26px}.antwoorden button{min-height:48px;font-size:17px}.antwoorden small{display:none}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Klokkijken</h1>
+  <div class="keuzes">
+    <button class="keuze" data-niveau="heel">Hele uren <b aria-hidden="true">🕒</b></button>
+    <button class="keuze" data-niveau="half">Halve uren <b aria-hidden="true">🕞</b></button>
+    <button class="keuze" data-niveau="kwart">Kwartieren <b aria-hidden="true">🕘</b></button>
+    <button class="keuze" data-niveau="vijf">Vijf minuten <b aria-hidden="true">⏱️</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Stoppen" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="hulp" aria-label="Help me" data-icoon="hulp"></button>
+    <button class="rond" id="lees" aria-label="Zeg de vraag nog eens" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div></div>
+  <div id="paneel"></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const DAG = [ // plaatje, wat gaan ze doen, vanaf welk uur
+  ['🛏️','Mats en Finn worden wakker',6], ['🥣','Tijd voor een bord Brinta',7], ['🏫','Op de fiets naar school',8], ['🍎','Tijd om fruit te eten',10], ['🥪','Tijd voor een boterham',12],
+  ['🚲','De school is uit, op naar huis',14], ['⚽','Voetballen in het park',15], ['🌻','Op bezoek bij oma Miek',16], ['🍝','Het avondeten is klaar',17], ['🪥','Tandenpoetsen',18], ['😴','Welterusten, Mats en Finn',19]
+];
+const STAP = {heel:60, half:30, kwart:15, vijf:5}, RONDES = 8;
+// ---------------------------------
+const UUR = ['twaalf','een','twee','drie','vier','vijf','zes','zeven','acht','negen','tien','elf'], u = n => UUR[((n%12)+12)%12];
+const MIN = {0:h => `${u(h)} uur`, 5:h => `vijf over ${u(h)}`, 10:h => `tien over ${u(h)}`, 15:h => `kwart over ${u(h)}`, 20:h => `tien voor half ${u(h+1)}`, 25:h => `vijf voor half ${u(h+1)}`, 30:h => `half ${u(h+1)}`, 35:h => `vijf over half ${u(h+1)}`, 40:h => `tien over half ${u(h+1)}`, 45:h => `kwart voor ${u(h+1)}`, 50:h => `tien voor ${u(h+1)}`, 55:h => `vijf voor ${u(h+1)}`};
+const tekst = t => MIN[((t%60)+60)%60](Math.floor(t/60)), cijfers = t => `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+const T = toneel($('vak'), {lucht:'#a9def5', grond:'#b9d99a', oog:[0,3.1,14], kijk:[0,3.0,0], breed:5.3, hoog:7.4});
+let niveau, plan, nr, doel, soort, tijd = 600, bezig = true, ronde = 0, goed, eerste, wijzer = {}, jongens, decor = [], rijd = 0, bord, sleep = null, lucht = new THREE.Color('#a9def5');
+const KY = 3.75, KR = 1.85;
+
+function wijzerplaat() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.translate(512,512); g.fillStyle = '#fffdf5'; g.beginPath(); g.arc(0,0,512,0,7); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 0; i < 60; i++) { g.save(); g.rotate(i*Math.PI/30); g.fillStyle = i%5 ? '#9aa3b8' : '#1b2350'; g.fillRect(i%5 ? -4 : -9,-490,i%5 ? 8 : 18,i%5 ? 28 : 52); g.restore(); }
+  g.fillStyle = '#1b2350'; g.font = '900 118px "Arial Rounded MT Bold",ui-rounded,Arial'; for (let i = 1; i < 13; i++) { const a = i*Math.PI/6; g.fillText(i,Math.sin(a)*362,-Math.cos(a)*362+6); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function plakaat(e) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.font = '190px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e,128,140); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+if (T) {
+  const s = T.scene; s.add(vorm(new THREE.PlaneGeometry(80,40).rotateX(-Math.PI/2),'#8fce74',[0,-.02,-8]), blok(80,.06,1.9,.02,'#7f8793',[0,0,1.2]), blok(80,.07,.5,.02,'#e9dcc6',[0,0,2.4]), blok(80,.07,.5,.02,'#e9dcc6',[0,0,0]));
+  for (let i = 0; i < 9; i++) { const h = bol(1,i%2 ? '#7fc268' : '#93d27a',[(i-4)*4.2,-1,-9],[4.4,3.4+i%3,2.5]); h.castShadow = false; s.add(h); }
+  // grote stationsklok
+  s.add(cil(.13,.2,2.2,'#2d4378',[0,1,-.3]), cil(.5,.6,.25,'#2d4378',[0,.1,-.3])); const rand = ring(KR+.1,.15,mat('#d9483b',.35),[0,KY,0]); s.add(rand, vorm(new THREE.CylinderGeometry(KR+.06,KR+.06,.3,64).rotateX(Math.PI/2),'#d9483b',[0,KY,-.17]), vorm(new THREE.CircleGeometry(KR,72),new THREE.MeshStandardMaterial({map:wijzerplaat(),roughness:.6}),[0,KY,.02]));
+  for (const x of [-1,1]) { const b = bol(.3,mat('#f4d35e',.25),[x*1.25,KY+1.72,-.1]); s.add(b, buis([x*1.05,KY+1.45,-.1],[x*1.2,KY+1.65,-.1],.06,'#2d4378')); }
+  const pijl = (l,b,k,z) => { const g = groep(blok(b,l,.07,b*.45,mat(k,.35),[0,l/2-.12,0]), kegel(b*.95,b*1.7,mat(k,.35),[0,l-.02,0],24)); g.children[1].scale.z = .3; g.position.set(0,KY,z); s.add(g); return g; };
+  wijzer.uur = pijl(.88,.2,'#d9483b',.12); wijzer.min = pijl(1.42,.13,'#2b6fc0',.22); s.add(vorm(new THREE.CylinderGeometry(.13,.13,.16,30).rotateX(Math.PI/2),'#1b2350',[0,KY,.27]));
+  jongens = ['mats','finn'].map((w,i) => { const f = fietser(w); f.scale.setScalar(i ? .6 : .56); f.position.set(i ? .85 : -1.05,.03,i ? .95 : 1.5); f.rotation.y = Math.PI/2; s.add(f); return f; });
+  const kl = ['#ffd3a8','#ffb8b0','#bfe3d0','#fff0c2','#c9d6f5'], dk = ['#d9604c','#7a6bb5','#3f8f97'];
+  for (let i = 0; i < 10; i++) { const x = i*2.9-14, g = i%2 ? groep(blok(1.7,1.7,1.4,.08,kl[i%5],[0,.85,0]), vorm(new THREE.ConeGeometry(1.42,1,4).rotateY(Math.PI/4),dk[i%3],[0,2.2,0]), blok(.4,.8,.06,.05,dk[(i+1)%3],[-.4,.42,.72]), blok(.45,.45,.06,.05,'#a9d3e8',[.38,.95,.72])) : groep(cil(.1,.14,1,'#8a6243',[0,.5,0],12), bol(.75,'#5cb85f',[0,1.5,0],[1,1.1,1]), bol(.5,'#82cf6e',[.35,1.9,.2])); g.position.set(x,0,-2.6-(i%3)*.5); s.add(g); decor.push(g); }
+  bord = groep(cil(.05,.05,1.1,'#b9bec6',[0,.55,0],12), vorm(new THREE.CylinderGeometry(.62,.62,.08,40).rotateX(Math.PI/2),'#ffffff',[0,1.45,0]), vorm(new THREE.PlaneGeometry(.86,.86),new THREE.MeshBasicMaterial({transparent:true}),[0,1.45,.06])); bord.position.set(9,0,.1); s.add(bord);
+  T.elke = (t,dt) => { const v = rijd > 0 ? 4.6 : 0; if (rijd > 0) rijd -= dt; jongens.forEach((j,i) => { j.userData.trap(v*dt*1.6); leefHoofd(j,t,i); j.position.y = .03+(v ? Math.abs(Math.sin(t*9+i))*.03 : 0); }); for (const d of decor) { d.position.x -= v*dt; if (d.position.x < -14.5) d.position.x += 29; } T.scene.background.lerp(lucht,Math.min(1,dt*1.5));
+    if (!sleep) { zetWijzers(); } };
+}
+function leefHoofd(j,t,i) { const o = j.userData.ogen, k = (t*.9+i*1.7)%3.4; o.scale.y = k < .13 ? .12 : 1; o.position.y = o.userData.y*(1-o.scale.y); j.userData.hoofd.rotation.y = -.75+Math.sin(t*.7+i*2)*.15; }
+let toonT = 600; function zetWijzers(direct) { let d = tijd-toonT; d = ((d+360)%720+720)%720-360; toonT += direct ? d : d*.22; wijzer.min.rotation.z = -toonT/60*Math.PI*2; wijzer.uur.rotation.z = -toonT/720*Math.PI*2; }
+
+// ---- Vragen: om en om de klok zetten en de klok lezen ----
+function begin(n) {
+  ronde++; niveau = n; nr = 0; goed = 0; $('start').hidden = true; $('spel').hidden = false; if (!T) return; T.pas(); const st = STAP[n];
+  const dagen = hussel([...DAG.keys()]).slice(0,RONDES).sort((a,b) => a-b); let vorig = -1; plan = dagen.map(i => { let t; for (let p = 0; p < 40; p++) { t = DAG[i][2]*60+(st === 60 ? 60*rnd(0,1) : st === 30 ? (Math.random() < .75 ? 30 : 60) : st*rnd(1,60/st)); if (t > vorig) break; } vorig = t; return {i,t}; }); tijd = plan[0].t-60*rnd(2,4); tijd -= ((tijd%60)+60)%60; vraag();
+}
+function vraag() {
+  const {i,t} = plan[nr], [p,wat] = DAG[i]; doel = t; soort = nr%2 ? 'lees' : 'zet'; eerste = true; bezig = false; $('teller').textContent = `${nr+1} / ${RONDES}`; const uur = t/60; lucht.set(uur < 7.5 ? '#ffd7ac' : uur < 17.5 ? '#a9def5' : uur < 19 ? '#f9bd93' : '#5566a6');
+  bord.children[2].material.map?.dispose(); bord.children[2].material.map = plakaat(p); bord.children[2].material.needsUpdate = true; T.tween(1.2,x => bord.position.x = 7-5*x,null,'uit');
+  if (soort === 'zet') { $('paneel').innerHTML = `<div id="vraag">${p} ${wat}.<em>${tekst(t)}</em></div><div id="wijzers"><span><i style="background:#d9483b"></i>uren</span>${niveau === 'heel' ? '' : '<span><i style="background:#2b6fc0"></i>minuten</span>'}</div><button class="groot" id="klaar">Klaar!</button>`; $('klaar').onclick = kijkNa; uitleg(niveau === 'heel' ? 'Draai de rode wijzer naar het goede uur.' : 'Sleep aan de wijzers.'); }
+  else { tijd = t; const st = STAP[niveau], opt = new Set([t]); const mis = niveau === 'heel' ? [t+60,t-60,t+120] : niveau === 'half' ? [t+60,t-60,t+30] : [t+30,t+60,t-60,t+st*2,t-st]; for (const m of hussel(mis)) if (opt.size < 3) opt.add(m); $('paneel').innerHTML = `<div id="vraag">${p} ${wat}.<br>Hoe laat is het?</div><div class="antwoorden">${hussel([...opt]).map(o => `<button data-t="${o}">${tekst(o)}${niveau === 'heel' ? '' : `<small>${cijfers(((o-60)%720+720)%720+60)}</small>`}</button>`).join('')}</div>`; document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => kies(b)); uitleg('Kijk goed naar de klok en kies de tijd.'); }
+  zegVraag();
+}
+const zegVraag = () => { const wat = DAG[plan[nr].i][1]; zeg(soort === 'zet' ? `${wat}. Zet de klok op ${tekst(doel)}.` : `${wat}. Hoe laat is het?`); };
+const gelijk = (a,b) => ((a-b)%720+720)%720 === 0;
+function hint(t) { // waar horen de wijzers?
+  const m = t%60, h = Math.floor(t/60); if (!m) return `De grote wijzer staat op de 12. De kleine wijzer wijst naar de ${(h+11)%12+1}.`;
+  if (m === 30) return `De grote wijzer staat op de 6. Half ${u(h+1)} is een half uur vóór ${u(h+1)}. De kleine wijzer staat tussen de ${(h+11)%12+1} en de ${h%12+1}.`;
+  if (m === 15) return `Kwart over: de grote wijzer staat op de 3. De kleine wijzer is net voorbij de ${(h+11)%12+1}.`; if (m === 45) return `Kwart voor: de grote wijzer staat op de 9. De kleine wijzer is bijna bij de ${h%12+1}.`;
+  return `De grote wijzer staat op de ${m/5}. Elk cijfer is vijf minuten. De kleine wijzer staat tussen de ${(h+11)%12+1} en de ${h%12+1}.`;
+}
+function mis(t) { eerste = false; foutGeluid(); T.tween(.6,x => jongens.forEach((j,i) => j.rotation.z = Math.sin(x*Math.PI*4+i)*.09*(1-x)),null,'recht'); const z = kies1(['Oeps, de deur is nog dicht!','Hé, er is nog niemand!','Hihi, dat klopt niet helemaal.']); $('vraag').querySelector('small')?.remove(); $('vraag').insertAdjacentHTML('beforeend',`<small>${z} ${t}</small>`); zeg(`${z} ${t}`); }
+function kijkNa() { if (bezig) return; if (!gelijk(Math.round(tijd),doel)) { const zelfdeMin = ((tijd-doel)%60+60)%60 === 0; return mis(zelfdeMin || niveau === 'heel' ? `Jij hebt ${tekst(((Math.round(tijd)%720)+720)%720)}. ${hint(doel)}` : hint(doel)); } juist(); }
+function kies(b) { if (bezig) return; if (+b.dataset.t !== doel) { b.style.opacity = .35; b.disabled = true; return mis(hint(doel)); } juist(); }
+function juist() {
+  bezig = true; if (eerste) goed++; goedGeluid(); const h = ((Math.floor(doel/60)+11)%12)+1; for (let i = 0; i < (doel%60 ? 1 : Math.min(h,12)); i++) toon(660,.5+i*.32,.5,'sine',.13,655); // de klok slaat
+  $('paneel').innerHTML = `<div id="vraag">Goed zo!<em>${tekst(doel)}</em></div>`; zeg(`Goed zo! Het is ${tekst(doel)}.`); uitleg('Fietsen maar!'); const r = ronde; T.tween(1.4,x => bord.position.x = 2-9*x,null,'inuit'); rijd = 2.6; for (const t of [.2,.33]) toon(2350,t,.22,'triangle',.12);
+  setTimeout(() => { if (r !== ronde) return; if (++nr < plan.length) return vraag(); bewaar(`klok-${niveau}`,Math.max(lees(`klok-${niveau}`,0),goed)); feest('🕗','De dag is klaar!',`${goed} van de ${RONDES} in één keer goed.`,[['Nieuwe dag',() => begin(niveau)],['Stoppen',naarStart]]); },2800);
+}
+// ---- Slepen aan de wijzers ----
+const vak = $('vak');
+function hoekVan(e) { const s = T.straal(e), k = (.2-s.origin.z)/s.direction.z, x = s.origin.x+s.direction.x*k, y = s.origin.y+s.direction.y*k-KY; return {h:(Math.atan2(x,y)/(Math.PI*2)+1)%1, r:Math.hypot(x,y)}; }
+const verschil = (a,b) => { const d = ((a-b)%1+1)%1; return Math.min(d,1-d); };
+vak.addEventListener('pointerdown', e => { if (bezig || soort !== 'zet') return; const p = hoekVan(e); if (p.r > KR+.5) return; try { vak.setPointerCapture(e.pointerId); } catch {} const du = verschil(p.h,tijd/720), dm = verschil(p.h,tijd/60); sleep = {w:niveau === 'heel' ? 'uur' : Math.abs(du-dm) < .04 ? (p.r > 1 ? 'min' : 'uur') : du < dm ? 'uur' : 'min', v:p.h, t:tijd}; trek(p); });
+function trek(p) {
+  const st = STAP[niveau]; if (sleep.w === 'uur') { const m = ((tijd%60)+60)%60, n = Math.round((p.h*720-m)/60)*60+m; if (!gelijk(n,tijd)) tikGeluid(); tijd = n; }
+  else { let d = p.h-sleep.v; d -= Math.round(d); sleep.v = p.h; sleep.t += d*60; const n = Math.round(sleep.t/st)*st; if (n !== tijd) tikGeluid(); tijd = n; }
+  zetWijzers();
+}
+vak.addEventListener('pointermove', e => { if (sleep) trek(hoekVan(e)); }); for (const n of ['pointerup','pointercancel']) vak.addEventListener(n, () => sleep = null);
+$('hulp').onclick = () => { if (bezig) return; const h = hint(doel); if (soort === 'zet') { $('vraag').querySelector('small')?.remove(); $('vraag').insertAdjacentHTML('beforeend',`<small>${h}</small>`); } else uitleg('De kleine rode wijzer is het uur. De grote blauwe zijn de minuten.'); zeg(soort === 'zet' ? h : 'De kleine rode wijzer is het uur. De grote blauwe wijzer zijn de minuten.'); };
+$('lees').onclick = () => { if (!bezig) zegVraag(); };
+function naarStart() { ronde++; bezig = true; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+document.querySelectorAll('[data-niveau]').forEach(k => k.onclick = () => begin(k.dataset.niveau)); $('terug').onclick = naarStart;
+</script>
+</body>
+</html>

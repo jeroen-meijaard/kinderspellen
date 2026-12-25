@@ -4,7 +4,8 @@ const BESTANDEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', '
   'samen/cavia-boefje-boven.svg', 'samen/cavia-liefje-boven.svg',
   'samen/kaart.js', 'samen/kaart-nl.js', 'samen/kaart-europa.js', 'samen/kaartspel.js', 'samen/kaartspel.css',
   'raketrekenen/index.html', 'raketrekenen/icon-192.png', 'doolhof/index.html', 'topografie/index.html', 'europa/index.html', 'helikopter/index.html', 'woordpuzzel/index.html', 'bakkerij/index.html', 'kapper/index.html', 'tandenpoets/index.html', 'samen/three.min.js', 'samen/drie.js', 'samen/drie.css',
-  'voetbal/index.html', 'vrijetrap/index.html', 'samen/voetbal.js', 'samen/voetbal.css', 'verschillen/index.html'];
+  'voetbal/index.html', 'vrijetrap/index.html', 'samen/voetbal.js', 'samen/voetbal.css', 'verschillen/index.html',
+  'samen/mensen.js', 'samen/verkeer.js', 'samen/verkeer.css', 'samen/demeern.js', 'verkeer/index.html', 'demeern/index.html', 'klok/index.html', 'gras/index.html', 'groente/index.html', 'muziek/index.html', 'dierentuin/index.html'];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BESTANDEN)));

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grasmaaien bij oma Miek</title>
+<meta name="claude:search" content="Grasmaaispel in 3D voor jonge kinderen. Mats en Finn maaien met een duwmaaier het gras bij oma Miek, of oma rijdt zelf op de zitmaaier. Laat de bloemen staan, vind speelgoed in het gras en wacht op de egel.">
+<meta name="theme-color" content="#3d8b3f">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#3d8b3f}
+.keuze small{display:block;font-size:16px;opacity:.75}
+#spel{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}
+#boven{right:0!important}
+#stand{position:absolute;z-index:3;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);width:min(44vw,360px);color:#fff;text-align:center;font-size:19px;text-shadow:0 2px 4px #0007;pointer-events:none}
+#stand i{display:block;height:16px;border-radius:9px;background:#0004;overflow:hidden;margin-bottom:4px}#stand i::before{content:"";display:block;height:100%;width:var(--v,0%);background:var(--geel);border-radius:9px;transition:width .2s}
+#zegt{position:absolute;z-index:3;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px);transform:translateX(-50%);background:#fff;color:var(--inkt);border-radius:18px;padding:8px 16px;font-size:18px;box-shadow:0 4px 0 #0002;max-width:88%;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}#zegt.aan{opacity:1}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Grasmaaien bij oma Miek</h1>
+  <div class="keuzes">
+    <button class="keuze" data-wie="miek"><span>Oma Miek<small>op de zitmaaier</small></span><b aria-hidden="true">🚜</b></button>
+    <button class="keuze" data-wie="mats"><span>Mats helpt<small>met de duwmaaier</small></span><b aria-hidden="true">🌱</b></button>
+    <button class="keuze" data-wie="finn"><span>Finn helpt<small>met de duwmaaier</small></span><b aria-hidden="true">🌿</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"><div id="stand"><i></i><span></span></div><div id="zegt"></div></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Stoppen" data-icoon="huis"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button>
+  </div></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const SNEL = {mats:4, finn:4.7, miek:5.6}, BREED = {mats:.85, finn:.85, miek:1.2}, KLAAR = .94; // snelheid, maaibreedte, hoeveel gras weg moet
+const TUINEN = [ // dingen: [soort, x, z, straal]; perken: [x, z, aantal bloemen]
+  {naam:'De grote tuin', dingen:[['boom',-5.4,-3.6,.75],['boom',5.8,3.8,.75],['vijver',4.6,-4.2,1.7]], perken:[[-4.6,4.6,6],[.6,-1.6,5]], egel:false},
+  {naam:'De bloementuin', dingen:[['vijver',-4.4,-3.8,1.8],['boom',5.6,-5.4,.75],['boom',-6.4,4.8,.75]], perken:[[3.6,-1,6],[-1.6,2.4,6],[5.2,5.4,5],[-.4,-6.2,4]], egel:true},
+  {naam:'De speeltuin', dingen:[['trampoline',-4.8,-4.2,1.7],['zandbak',5,4.4,1.6],['boom',6.2,-5.8,.75],['boom',-6.6,5.6,.75],['boom',-.6,.4,.75]], perken:[[3.4,-3,6],[-4,3,5]], egel:true}
+];
+// ---------------------------------
+const M = 9, T = toneel($('vak'), {lucht:'#bfe6f5', grond:'#a9cf86', oog:[0,11.5,9.5], kijk:[0,0,0], breed:9.6, hoog:11});
+let wie, tuin = 0, spul, gras, plek = [], af = 0, ik, maaier, pos, hoek = 0, doel = null, toets = new Set(), bloem = [], schat = [], egel, blij = [], ronde = 0, bezig = false, geplet = 0, gevonden = 0, wacht2 = 0, vorigeTip = 0, zegT = 0, snipper = [];
+const GROEN = ['#4f9d3d','#5aad45','#66b84e'], KORT = ['#93d06d','#a5dc7f'];
+
+if (T) { // het huis van oma, met een terras en een hek
+  const s = T.scene; const zon = s.children.find(c => c.isDirectionalLight); Object.assign(zon.shadow.camera,{left:-11,right:11,top:11,bottom:-11,far:40}); s.add(zon.target); T.zon = zon;
+  s.add(vorm(new THREE.PlaneGeometry(60,60).rotateX(-Math.PI/2),'#8cc56c',[0,-.06,0]), vorm(new THREE.PlaneGeometry(M*2,M*2).rotateX(-Math.PI/2),'#86c266'), blok(M*2+.4,.12,1.7,.04,'#d9c7ae',[0,0,-M-.95]));
+  s.add(blok(12.4,3.4,2.4,.08,'#b9604a',[0,1.7,-M-3]), blok(13,.3,3,.08,'#4c4f58',[0,3.45,-M-3])); for (const x of [-4.6,-2.4,2.4,4.6]) s.add(blok(1.7,1.5,.1,.06,'#ffffff',[x,1.9,-M-1.78]), blok(1.45,1.25,.1,.05,'#a9d3e8',[x,1.9,-M-1.74])); s.add(blok(1.2,2.3,.1,.06,'#24463a',[0,1.15,-M-1.77]), bol(.07,'#f4d35e',[.4,1.1,-M-1.68]));
+  for (const x of [-1,1]) for (let i = 0; i < Math.round(M*2/.86); i++) s.add(blok(.12,.9,.55,.05,'#ffffff',[x*(M+.3),.45,-M+.4+i*.86])); for (let i = 0; i < Math.round(M*2/.83)+1; i++) s.add(blok(.55,.6,.12,.05,'#ffffff',[-M+.05+i*.83,.3,M+.35]));
+  T.r.domElement.addEventListener('contextmenu',e => e.preventDefault());
+}
+function polletje() { // vier sprietjes
+  const p = [], n = []; for (let i = 0; i < 5; i++) { const a = i*1.257+.3, r = .055, x = Math.cos(a)*r, z = Math.sin(a)*r, b = .035, h = .3+(i%3)*.05; p.push(x-Math.sin(a)*b,0,z+Math.cos(a)*b,x+Math.sin(a)*b,0,z-Math.cos(a)*b,x*2.6,h,z*2.6); for (let k = 0; k < 3; k++) n.push(0,1,.25); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); return g;
+}
+function ding(s, r) {
+  if (s === 'boom') return groep(cil(.22,.3,1.5,'#8a6243',[0,.75,0],16), bol(.95,'#4f9d57',[0,2,0]), bol(.65,'#6dbb68',[.5,2.5,.2]), ...[0,1,2].map(i => bol(.13,mat('#d8322f',.3),[Math.cos(i*2)*.75,1.9+i*.25,.55+i*.1])));
+  if (s === 'vijver') { const g = groep(cil(r-.12,r-.12,.08,mat('#58b7d6',.12),[0,.04,0])); for (let i = 0; i < 16; i++) { const a = i/16*Math.PI*2; g.add(bol(.21,i%2 ? '#b9b3aa' : '#cfc9bf',[Math.cos(a)*(r-.1),.08,Math.sin(a)*(r-.1)],[1,.6,1])); } g.add(cil(.24,.24,.03,'#5cae58',[.4,.1,.3],20), bol(.09,'#f59ac0',[.4,.16,.3])); g.userData.vis = groep(bol(.14,'#f47b20',[0,0,0],[.6,.7,1.4]), kegel(.09,.16,'#f47b20',[0,0,-.24])); g.userData.vis.children[1].rotation.x = Math.PI/2; g.add(g.userData.vis); return g; }
+  if (s === 'trampoline') { const g = groep(vorm(new THREE.CylinderGeometry(r-.15,r-.15,.05,40),'#26282e',[0,.42,0]), vorm(new THREE.TorusGeometry(r-.12,.11,12,40).rotateX(Math.PI/2),'#2f86d6',[0,.45,0])); for (let i = 0; i < 6; i++) { const a = i*1.047; g.add(cil(.05,.05,.45,'#b9bec6',[Math.cos(a)*(r-.15),.2,Math.sin(a)*(r-.15)],10)); } return g; }
+  return groep(blok(r*1.7,.28,r*1.7,.08,'#c98a4f',[0,.14,0]), blok(r*1.45,.1,r*1.45,.04,'#f3dfa6',[0,.27,0]), kegel(.32,.34,'#ead08c',[-.2,.45,.1]), cil(.16,.12,.26,'#e2483d',[.4,.44,-.2],20));
+}
+function bloemetje(i) { const k = ['#e2483d','#f7c72e','#ec6fa4','#f58a3a','#8d6bc4'][i%5]; return i%2 ? groep(cil(.025,.025,.5,'#4f9d3d',[0,.25,0],8), bol(.15,k,[0,.56,0],[1,1.3,1]), kegel(.1,.16,k,[0,.72,0],10)) : groep(cil(.025,.025,.42,'#4f9d3d',[0,.21,0],8), ...[0,1,2,3,4].map(j => bol(.09,k,[Math.cos(j*1.257)*.12,.46,Math.sin(j*1.257)*.12],[1,.6,1])), bol(.08,'#fff3b0',[0,.49,0])); }
+const SCHATTEN = [['een bal',() => bol(.2,'#e2483d',[0,.2,0])],['een autootje',() => groep(blok(.5,.16,.26,.06,'#2f86d6',[0,.17,0]), blok(.26,.14,.22,.05,'#cfe8f2',[-.02,.3,0]), ...[-.15,.15].flatMap(x => [-.13,.13].map(z => vorm(new THREE.CylinderGeometry(.07,.07,.06,14).rotateX(Math.PI/2),'#26282e',[x,.08,z]))))],['een schepje',() => groep(blok(.22,.3,.05,.06,'#f7c72e',[0,.2,0]), cil(.03,.03,.4,'#f7c72e',[0,.5,0],10))],['een eendje',() => groep(bol(.18,'#f7c72e',[0,.17,0],[.85,.8,1.2]), bol(.12,'#f7c72e',[0,.38,.13]), bol(.05,'#f47b20',[0,.36,.26]))]];
+function egeltje() { const g = groep(bol(.26,'#7a5a40',[0,.22,-.02],[1,.85,1.25]), bol(.15,'#e6c9a0',[0,.18,.28],[.9,.85,1.2]), bol(.045,'#1b1b1b',[0,.2,.47]), bol(.026,'#111',[-.07,.27,.37]), bol(.026,'#111',[.07,.27,.37])); for (let i = 0; i < 46; i++) { const a = i*2.4, y = .15+(i/46)*.85, r = Math.sqrt(1-Math.min(.98,y*y)); const s = kegel(.028,.17,i%2 ? '#5a4030' : '#97765a',[Math.cos(a)*r*.27,.2+y*.23,-.05+Math.sin(a)*r*.3-.03],6); s.lookAt(s.position.x*3,s.position.y*3-.3,s.position.z*3-.3); s.rotateX(Math.PI/2); s.castShadow = false; g.add(s); } g.scale.setScalar(1.25); return g; }
+function duwmaaier() { const rol = groep(cil(.13,.13,.95,'#8b929b',[0,0,0],14).rotateZ(Math.PI/2)); for (let i = 0; i < 5; i++) { const b = blok(.95,.05,.12,.02,'#d5d9de',[0,Math.cos(i*1.257)*.17,Math.sin(i*1.257)*.17]); b.rotation.x = i*1.257; rol.add(b); } rol.position.y = .26; const g = groep(rol); for (const x of [-.56,.56]) g.add(cil(.27,.27,.13,'#26282e',[x,.27,0],26).rotateZ(Math.PI/2), cil(.15,.15,.15,'#e2483d',[x,.27,0],20).rotateZ(Math.PI/2), buis([x*.75,.3,-.05],[x*.4,1.18,-1.05],.035,'#e2483d')); g.add(buis([-.4,1.2,-1.08],[.4,1.2,-1.08],.045,'#26282e'), blok(1.05,.1,.3,.04,'#e2483d',[0,.52,.02])); g.userData.rol = rol; return g; }
+function zitmaaier() { const g = groep(blok(1.05,.45,1.15,.16,mat('#3b9a45',.35),[0,.62,.62]), blok(1.3,.2,1.1,.09,'#f7c72e',[0,.33,.05]), blok(.9,.34,.9,.12,mat('#3b9a45',.35),[0,.52,-.5]), blok(.62,.16,.55,.07,'#26282e',[0,.78,-.5]), blok(.62,.62,.14,.07,'#26282e',[0,1.05,-.8]), buis([0,.85,.35],[0,1.25,.05],.045,'#26282e')); const w = vorm(new THREE.TorusGeometry(.21,.04,10,28),'#26282e',[0,1.27,.03]); w.rotation.x = -.9; g.add(w); g.userData.w = []; for (const [x,z,r] of [[-.58,.85,.26],[.58,.85,.26],[-.6,-.5,.38],[.6,-.5,.38]]) { const q = groep(cil(r,r,.24,'#26282e',[0,0,0],26).rotateZ(Math.PI/2), cil(r*.5,r*.5,.26,'#f7c72e',[0,0,0],20).rotateZ(Math.PI/2)); q.position.set(x,r,z); g.add(q); g.userData.w.push(q); } for (const x of [-.3,.3]) g.add(bol(.09,mat('#fff7cf',.2,{emissive:'#ffe58a',emissiveIntensity:.8}),[x,.66,1.2])); return g; }
+
+// ---- Een tuin klaarzetten ----
+const vrijVan = (x,z,m) => TUINEN[tuin].dingen.every(d => Math.hypot(d[1]-x,d[2]-z) > d[3]+m);
+function begin(w = wie, n = tuin) {
+  ronde++; wie = w; tuin = n%TUINEN.length; $('start').hidden = true; $('spel').hidden = false; if (!T) return; if (spul) T.scene.remove(spul); gras?.dispose(); spul = groep(); T.scene.add(spul); const U = TUINEN[tuin]; bloem = []; schat = []; snipper = []; geplet = gevonden = af = 0; toets.clear(); doel = null; wacht2 = 0; vorigeTip = 0;
+  U.d = U.dingen.map(([s,x,z,r]) => { const g = ding(s,r); g.position.set(x,0,z); spul.add(g); return g; });
+  U.perken.forEach(([x,z,a]) => { for (let i = 0; i < a; i++) { const h = i/a*Math.PI*2, b = bloemetje(i), r = a > 1 ? .42 : 0; b.position.set(x+Math.cos(h)*r,0,z+Math.sin(h)*r); spul.add(b); bloem.push({b,x:b.position.x,z:b.position.z,op:true}); } });
+  hussel(SCHATTEN).slice(0,3).forEach(([naam,f]) => { let x, z, p = 0; do { x = (Math.random()*2-1)*(M-1); z = (Math.random()*2-1)*(M-1.2); } while (p++ < 200 && (!vrijVan(x,z,.6) || Math.hypot(x,z-6) < 2 || bloem.some(b => Math.hypot(b.x-x,b.z-z) < 1) || schat.some(b => Math.hypot(b.x-x,b.z-z) < 5))); const b = f(); b.position.set(x,0,z); b.rotation.y = Math.random()*6; spul.add(b); schat.push({b,x,z,naam}); });
+  plek = []; const N = 88, st = M*2/N, o = new THREE.Object3D(), k = new THREE.Color(); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = -M+(i+.5)*st+(Math.random()-.5)*.12, z = -M+(j+.5)*st+(Math.random()-.5)*.12; if (vrijVan(x,z,-.05) && !bloem.some(b => Math.hypot(b.x-x,b.z-z) < .3)) plek.push({x,z,h:.85+Math.random()*.5,r:Math.random()*6,op:true}); }
+  gras = new THREE.InstancedMesh(polletje(),new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide}),plek.length); gras.receiveShadow = true; gras.frustumCulled = false; plek.forEach((p,i) => { o.position.set(p.x,0,p.z); o.rotation.y = p.r; o.scale.set(1.5,p.h*1.35,1.5); o.updateMatrix(); gras.setMatrixAt(i,o.matrix); gras.setColorAt(i,k.set(kies1(GROEN))); }); spul.add(gras);
+  // bloemen staan in lang gras dat oma zelf knipt: telt niet mee
+  plek.forEach(p => p.vrij = bloem.some(b => Math.hypot(b.x-p.x,b.z-p.z) < .62)); plek.tel = plek.filter(p => !p.vrij).length;
+  ik = groep(); const zit = wie === 'miek'; maaier = zit ? zitmaaier() : duwmaaier(); maaier.scale.setScalar(zit ? 1.15 : 1.1); const m = persoon(wie), md = m.userData; m.scale.setScalar(zit ? .7 : .66); ik.add(maaier,m); ik.userData.m = m; pos = {x:0,z:6}; hoek = Math.PI;
+  if (zit) { m.position.set(0,1.08-md.heup*.7,-.52); md.been.forEach(b => reik(b,-.42,.8,1)); md.arm.forEach(a => { a.rotation.z = 0; reik(a,-.42,.62,-1); }); } else { m.position.set(0,0,-1.65); md.arm.forEach(a => { a.rotation.z = 0; reik(a,-.05,.6,-1); }); }
+  maaier.position.z = zit ? 0 : .1; spul.add(ik);
+  blij = ['miek','mats','finn'].filter(w => w !== wie).map((w,i) => { const p = persoon(w); p.scale.setScalar(.62); p.position.set(i ? 1.4 : -1.4,.06,-M-.9); spul.add(p); return p; });
+  egel = U.egel ? {b:egeltje(),x:-7,z:.4,h:1.4,rol:0} : null; if (egel) spul.add(egel.b); bezig = true; wijsE = null; camera(1); T.pas(); stand(); spreek(`${U.naam}! Maai al het gras, maar laat de bloemen staan.`); uitleg('Sleep over het gras, dan loopt de maaier mee.');
+}
+function stand() { const f = Math.min(1,af/(plek.tel*KLAAR)); $('stand').firstChild.style.setProperty('--v',f*100+'%'); $('stand').lastChild.textContent = `🎁 ${gevonden}/3   🌷 ${bloem.filter(b => b.op).length}/${bloem.length}`; return f; }
+function spreek(t) { $('zegt').textContent = t; $('zegt').classList.add('aan'); zegT = 3.6; zeg(t); }
+
+// ---- Maaien ----
+let wijsE = null; const C = {x:0,z:0};
+function camera(f) { const rx = Math.max(0,M+.8-T.breedte()), x = Math.max(-rx,Math.min(rx,pos.x)), z = Math.max(-M+2.4,Math.min(M-3.6,pos.z-.6)); C.x += (x-C.x)*f; C.z += (z-C.z)*f; T.oog.set(C.x,11.5,C.z+9.5); T.kijk.set(C.x,0,C.z); const a = Math.round(C.x), b = Math.round(C.z); T.zon.position.set(a-5,14,b+6); T.zon.target.position.set(a,0,b); }
+if (T) T.breedte = () => Math.max(T.breed,T.hoog*T.camera.aspect)/2;
+const oo = new THREE.Object3D(), kk = new THREE.Color(); let brom = 0;
+function maai() {
+  const b = BREED[wie], vx = pos.x+Math.sin(hoek)*.12, vz = pos.z+Math.cos(hoek)*.12, streep = Math.abs(Math.sin(hoek)) > .7 ? Math.cos(hoek*1)+Math.sin(hoek) > 0 : Math.cos(hoek) > 0; let n = 0;
+  plek.forEach((p,i) => { if (!p.op || Math.abs(p.x-vx) > b || Math.abs(p.z-vz) > b || Math.hypot(p.x-vx,p.z-vz) > b) return; if (p.vrij && bloem.some(q => q.op && Math.hypot(q.x-p.x,q.z-p.z) < .3)) return; p.op = false; if (!p.vrij) af++; n++; oo.position.set(p.x,0,p.z); oo.rotation.y = p.r; oo.scale.set(1.5,.3,1.5); oo.updateMatrix(); gras.setMatrixAt(i,oo.matrix); gras.setColorAt(i,kk.set(KORT[streep ? 0 : 1])); });
+  if (n) { gras.instanceMatrix.needsUpdate = gras.instanceColor.needsUpdate = true; for (let i = 0; i < Math.min(3,n) && snipper.length < 60; i++) { const s = blok(.05,.16,.02,.008,kies1(GROEN),[vx+(Math.random()-.5)*b,.3,vz+(Math.random()-.5)*b]); s.castShadow = false; s.userData = {t:0,vx:(Math.random()-.5)*2.4,vy:2+Math.random()*1.6,vz:(Math.random()-.5)*2.4}; spul.add(s); snipper.push(s); }
+    const f = stand(); for (const [g,z] of [[.25,'Dat gaat lekker!'],[.5,'Al op de helft!'],[.8,'Bijna klaar!']]) if (f >= g && vorigeTip < g) { vorigeTip = g; spreek(z); } if (f >= 1) klaar(); }
+  for (const q of bloem) if (q.op && Math.hypot(q.x-vx,q.z-vz) < b*.62) { q.op = false; geplet++; foutGeluid(); T.tween(.7,t => { q.b.position.y = Math.sin(t*Math.PI)*1.2; q.b.rotation.z = t*5; q.b.scale.setScalar(1-t*.9); },() => spul.remove(q.b),'recht'); stand(); spreek(kies1(['Oeps, mijn tulpen! Rij er maar omheen.','O jee, een bloemetje minder!','Hé, dat was geen gras!'])); }
+  for (const q of schat) if (!q.weg && Math.hypot(q.x-vx,q.z-vz) < b+.35) { q.weg = true; gevonden++; goedGeluid(); T.tween(1.1,t => { q.b.position.y = Math.sin(Math.min(1,t*1.6)*Math.PI/2)*1.8; q.b.rotation.y += .2; q.b.scale.setScalar(t < .75 ? 1.5 : 1.5*(1-t)*4); },() => spul.remove(q.b),'recht'); stand(); spreek(`Gevonden: ${q.naam}!`); }
+}
+function klaar() {
+  if (!bezig) return; bezig = false; const r = ronde, heel = bloem.filter(b => b.op).length; doel = wijsE = null; plek.forEach((p,i) => { if (p.op && !p.vrij) { p.op = false; oo.position.set(p.x,0,p.z); oo.rotation.y = p.r; oo.scale.set(1.5,.3,1.5); oo.updateMatrix(); gras.setMatrixAt(i,oo.matrix); gras.setColorAt(i,kk.set(KORT[0])); } }); gras.instanceMatrix.needsUpdate = gras.instanceColor.needsUpdate = true;
+  spreek(wie === 'miek' ? 'Klaar! Wie wil er limonade?' : 'Wat mooi! Jullie krijgen limonade.'); blij.forEach((p,i) => T.tween(1.6,t => p.position.y = .06+Math.abs(Math.sin(t*Math.PI*4+i))*.45,null,'recht')); setTimeout(() => { if (r === ronde) feest('🍋',`${TUINEN[tuin].naam} is klaar!`,`${gevonden} van de 3 schatten gevonden, ${heel} van de ${bloem.length} bloemen staan er nog.`,[['Volgende tuin',() => begin(wie,tuin+1)],['Stoppen',naarStart]]); },2300);
+}
+if (T) T.elke = (t,dt) => {
+  if ((zegT -= dt) < 0) $('zegt').classList.remove('aan'); if (!ik) return; const m = ik.userData.m, ud = m.userData; blij.forEach((p,i) => { leef(p,t,i); zwaai(p,t+i,!bezig || i === 0 && Math.sin(t*.5) > 0); });
+  snipper = snipper.filter(s => { const q = s.userData; q.t += dt; q.vy -= 9*dt; s.position.x += q.vx*dt; s.position.y += q.vy*dt; s.position.z += q.vz*dt; s.rotation.x += 9*dt; s.rotation.z += 7*dt; if (s.position.y > .02 && q.t < 1.5) return true; spul.remove(s); return false; });
+  for (const d of TUINEN[tuin].d) if (d.userData.vis) { const v = d.userData.vis; v.position.set(Math.cos(t*.8)*.7,.09,Math.sin(t*.8)*.7); v.rotation.y = -t*.8; }
+  if (egel) { const bij = Math.hypot(egel.x-pos.x-Math.sin(hoek)*.5,egel.z-pos.z-Math.cos(hoek)*.5) < 1.15; if (bij && bezig && wacht2 <= 0) { wacht2 = 1.6; spreek('Wacht even, een egeltje!'); toon(900,0,.1,'sine',.12,1200); egel.h = Math.atan2(egel.x-pos.x,egel.z-pos.z); } const v = wacht2 > 0 ? 1.7 : .35; egel.h += Math.sin(t*.6)*dt*.6; const nx = egel.x+Math.sin(egel.h)*v*dt, nz = egel.z+Math.cos(egel.h)*v*dt; if (Math.abs(nx) > M-.4 || Math.abs(nz) > M-.4 || !vrijVan(nx,nz,.35)) egel.h += 2.2; else { egel.x = nx; egel.z = nz; } egel.b.position.set(egel.x,Math.abs(Math.sin(t*7))*.05+.1,egel.z); egel.b.rotation.y = egel.h; }
+  if (wijsE && bezig) wijs(wijsE); camera(Math.min(1,dt*3.5)); if (wacht2 > 0) wacht2 -= dt; let dx = 0, dz = 0; if (toets.size) { dx = (toets.has('ArrowRight')-toets.has('ArrowLeft')); dz = (toets.has('ArrowDown')-toets.has('ArrowUp')); } else if (doel) { dx = doel.x-pos.x; dz = doel.z-pos.z; if (Math.hypot(dx,dz) < .22) dx = dz = 0; }
+  const rijdt = bezig && wacht2 <= 0 && (dx || dz); if (rijdt) { let h = Math.atan2(dx,dz)-hoek; h = Math.atan2(Math.sin(h),Math.cos(h)); hoek += h*Math.min(1,dt*(wie === 'miek' ? 6 : 9)); const v = SNEL[wie]*Math.max(.15,Math.cos(h)); let x = pos.x+Math.sin(hoek)*v*dt, z = pos.z+Math.cos(hoek)*v*dt; x = Math.max(-M+.3,Math.min(M-.3,x)); z = Math.max(-M+.3,Math.min(M-.3,z));
+    for (const [,ox,oz,r] of TUINEN[tuin].dingen) { const q = r+.42, d = Math.hypot(x-ox,z-oz)||.01; if (d < q) { x = ox+(x-ox)/d*q; z = oz+(z-oz)/d*q; } } pos.x = x; pos.z = z; maai(); if ((brom -= dt) < 0) { brom = .11; wie === 'miek' ? toon(82,0,.13,'sawtooth',.045,76) : toon(1500+Math.random()*500,0,.04,'triangle',.035,700); } maaier.userData.rol && (maaier.userData.rol.rotation.x += dt*16); maaier.userData.w?.forEach(w => w.rotation.x += dt*9); }
+  ik.position.set(pos.x,0,pos.z); ik.rotation.y = hoek; if (wie !== 'miek') ud.been.forEach((b,i) => { const s = rijdt ? Math.sin(t*11+i*Math.PI)*.55 : 0; b.rotation.x = s; b.userData.o.rotation.x = Math.max(0,-s)*.9; }); const k = (t*.9)%3.4; ud.ogen.scale.y = k < .13 ? .12 : 1;
+};
+const v = $('vak'), wijs = e => { const s = T.straal(e), k = -s.origin.y/s.direction.y; doel = {x:s.origin.x+s.direction.x*k, z:s.origin.z+s.direction.z*k}; };
+v.addEventListener('pointerdown', e => { if (!bezig) return; try { v.setPointerCapture(e.pointerId); } catch {} wijsE = {clientX:e.clientX,clientY:e.clientY}; }); v.addEventListener('pointermove', e => { if (wijsE) wijsE = {clientX:e.clientX,clientY:e.clientY}; }); for (const n of ['pointerup','pointercancel']) v.addEventListener(n, () => { wijsE = null; doel = null; });
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow') && !$('spel').hidden) { toets.add(e.key); e.preventDefault(); } }); addEventListener('keyup', e => toets.delete(e.key));
+function naarStart() { ronde++; bezig = false; window.speechSynthesis?.cancel(); $('spel').hidden = true; $('start').hidden = false; }
+document.querySelectorAll('[data-wie]').forEach(k => k.onclick = () => begin(k.dataset.wie,0)); $('terug').onclick = naarStart;
+</script>
+</body>
+</html>
