@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Helpen op de camping</title>
+<meta name="claude:search" content="Campingspel in 3D voor jonge kinderen. Mats, Finn, Noud, James en Manu helpen Jonne en Fenne op camping La Bûcherie in de Dordogne: konijnen en kippen voeren, hout hakken, meerijden op de trekker, brood bakken en halen, helpen in het café, het zwembad en de trampoline schoonmaken en blaadjes vegen.">
+<meta name="theme-color" content="#4f8a3f">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#4f8a3f}
+#start{gap:16px}
+#start p{font-size:20px;max-width:520px}
+.wie{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:min(100%,760px)}
+.wie button{border-radius:24px;background:var(--creme);color:var(--inkt);box-shadow:0 6px 0 #0004;padding:6px 4px 12px;font-size:clamp(17px,3.4vmin,24px);display:grid;justify-items:center;gap:2px}
+.wie button:active{transform:translateY(4px);box-shadow:0 2px 0 #0004}.wie img{width:100%;max-width:130px;aspect-ratio:1;display:block}
+.wie i{font-style:normal;font-size:14px;min-height:17px;color:#7a6a3a}
+.bron{font-size:13px;opacity:.7}.hoe{display:flex;gap:8px}.hoe button{min-height:54px;padding:0 20px;border-radius:18px;background:#0003;color:#fff;font-size:18px}.hoe button[aria-pressed=true]{background:var(--geel);color:var(--inkt)}
+@media (max-width:560px) and (orientation:portrait){.wie{grid-template-columns:repeat(6,1fr)}.wie button{grid-column:span 2}.wie button:nth-child(4){grid-column:2/span 2}.wie img{max-width:104px}}
+@media (orientation:landscape) and (max-height:480px){#start h1{font-size:32px}#start{gap:9px;padding-top:12px}#start p{font-size:16px}.wie img{max-width:84px}.wie button{padding-bottom:5px}.hoe button{min-height:42px}}
+#stand{position:absolute;z-index:3;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);width:min(44%,340px);color:#fff;text-align:center;font-size:19px;text-shadow:0 2px 4px #0009;pointer-events:none}
+#stand i{display:block;height:16px;border-radius:9px;background:#0004;overflow:hidden;margin-bottom:4px}#stand i::before{content:"";display:block;height:100%;width:var(--v,0%);background:var(--geel);border-radius:9px;transition:width .2s}
+#zegt{position:absolute;z-index:3;left:50%;bottom:38px;transform:translateX(-50%);background:#fff;color:var(--inkt);border-radius:18px;padding:8px 16px;font-size:18px;box-shadow:0 4px 0 #0002;width:max-content;max-width:90%;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}#zegt.aan{opacity:1}#zegt b{color:#8a4a1c}
+.wolk{position:absolute;left:0;top:0;z-index:2;background:#fff;color:var(--inkt);border-radius:20px;padding:5px 12px;font-size:28px;line-height:1.15;white-space:nowrap;box-shadow:0 4px 0 #0002;pointer-events:none;will-change:transform}.wolk::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.wolk small{font-size:15px;display:block;text-align:center}.wolk.klus{font-size:26px;padding:6px 9px;border:3px solid var(--geel)}.wolk.klus.af{border-color:#7fca5e;opacity:.8}
+#paneel .tegels button{position:relative}#paneel .tegels button.af::after{content:"✓";position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#3fae6a;color:#fff;font-size:16px;display:grid;place-items:center}
+#paneel .tegels button:disabled{opacity:.45}#hub{grid-template-columns:repeat(5,minmax(0,1fr))}#hub button{font-size:clamp(11px,2vmin,16px)}
+.uitlegtekst{font-size:20px;text-align:center;line-height:1.25}
+.meter{height:34px;border-radius:17px;width:min(100%,420px);margin:0 auto;position:relative;box-shadow:inset 0 0 0 3px #0002}.meter i{position:absolute;top:-7px;width:10px;height:48px;border-radius:6px;background:var(--inkt);margin-left:-5px}
+@media (orientation:landscape){#spel.smal{grid-template-columns:minmax(0,1fr) 236px}.smal #boven{right:236px}.smal #paneel .groot{padding:0 14px;font-size:20px}#hub{grid-template-columns:repeat(3,minmax(0,1fr))}#zegt{bottom:12px}}
+@media (orientation:landscape) and (max-height:480px){#hub{grid-template-columns:repeat(4,minmax(0,1fr))}#hub button{min-height:64px}#hub button b{font-size:26px}.uitlegtekst{font-size:17px}#zegt{font-size:16px}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Helpen op de camping</h1>
+  <p>Jonne en Fenne kunnen wel wat hulp gebruiken op La Bûcherie. Wie gaat er helpen?</p>
+  <div class="wie" id="wie"></div>
+  <div class="hoe" id="hoe"><button data-hoe="0">Makkelijk</button><button data-hoe="1">Knap lastig</button></div>
+  <small class="bron">Ligging van de camping: © OpenStreetMap-bijdragers</small>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"><div id="stand"><i></i><span></span></div><div id="zegt"></div></div>
+  <div id="paneel"></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Terug" data-icoon="huis"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button>
+  </div></div>
+</main>
+
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script src="wereld.js"></script>
+<script src="spel.js"></script>
+<script src="klussen.js"></script>
+</body>
+</html>
