@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pannenkoeken bakken</title>
+<meta name="claude:search" content="Pannenkoekenspel in 3D voor kinderen van 4 tot 7 jaar. Maak beslag door te tellen, bak pannenkoeken, gooi ze om in de lucht en vang ze in de pan. Verdeel daarna het fruit eerlijk over de borden, of bouw een zo hoog mogelijke pannenkoekentoren of gooi samen over, met twee spelers op één scherm.">
+<meta name="theme-color" content="#a8552f">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../samen/basis.css">
+<link rel="stylesheet" href="../samen/drie.css">
+<style>
+:root{--grond:#a8552f}
+#teller{background:#0005;border-radius:18px;padding:8px 16px;white-space:nowrap}#teller:empty{display:none}
+#wens{position:absolute;z-index:3;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);background:#fff;color:var(--inkt);border-radius:22px;padding:6px 16px;box-shadow:0 5px 0 #0002;font-size:26px;white-space:nowrap;letter-spacing:2px}
+#roep{position:absolute;z-index:3;left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(26px,7vmin,46px);color:#fff;text-shadow:0 3px 0 #0005,0 0 16px #0006;text-align:center;white-space:nowrap;pointer-events:none;animation:komt .35s cubic-bezier(.2,1.3,.5,1)}
+#vraag{font-size:22px;line-height:1.25;text-align:center}#vraag small{display:block;font-size:17px;font-weight:600}
+#spel{grid-template:minmax(0,1fr) auto/minmax(0,1fr)!important}
+#paneel{border-radius:28px 28px 0 0!important;margin:-26px 0 0!important;overflow:visible!important;min-height:218px;align-items:center}
+#boven{right:0!important}
+#rij{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;min-height:40px;font-size:30px;line-height:1.1}#rij i{font-style:normal;animation:komt .25s}
+.knoppen{display:flex;gap:10px;justify-content:center;width:100%;max-width:560px;margin:0 auto}
+#paneel .knoppen button{flex:1;min-height:72px;border-radius:22px;background:#fff;color:var(--inkt);font-size:21px;box-shadow:0 5px 0 #0002;padding:4px 10px;display:flex;align-items:center;justify-content:center;gap:8px}#paneel .knoppen button b{font-size:32px}#paneel .knoppen button:active{transform:translateY(4px);box-shadow:none}
+#paneel .knoppen button.nu{background:var(--geel);animation:klop .7s infinite alternate}#paneel .knoppen button:disabled{opacity:.4}
+#paneel .duo button{min-height:84px}#paneel .duo{max-width:none;justify-content:space-between;gap:16px}#paneel .duo button{max-width:300px}
+@keyframes klop{to{transform:scale(1.04)}}
+.borden{display:flex;gap:10px;justify-content:center;width:100%}.borden button{flex:1;max-width:150px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f3c77a 0 58%,#fff 60%);box-shadow:0 5px 0 #0002;font-size:26px;line-height:1.05;padding:14%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center}
+.groepjes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:25px}.groepjes span{background:#0000000d;border-radius:14px;padding:5px 9px}
+@media (max-width:480px){.borden button{font-size:21px}}
+@media (orientation:landscape) and (max-height:480px){#paneel{min-height:134px;justify-content:center!important;padding-top:8px}.borden button{max-width:76px;padding:10px!important}#vraag{font-size:18px}#vraag small{font-size:14px}#rij{font-size:23px;min-height:30px}#paneel .knoppen button{min-height:52px;font-size:17px}#paneel .knoppen button b{font-size:24px}#wens{font-size:20px;padding:4px 12px}.groepjes{font-size:19px}.borden button{font-size:14px}#paneel .groot{min-height:46px;font-size:19px}}
+@media (prefers-reduced-motion:reduce){#paneel .knoppen button.nu{animation:none}}
+</style>
+</head>
+<body>
+<main id="start" class="scherm start">
+  <a class="rond" href="../index.html" aria-label="Naar alle spellen" data-icoon="huis"></a>
+  <h1>Pannenkoeken bakken</h1>
+  <div class="keuzes">
+    <button class="keuze" data-niveau="tel">Bakken en tellen <b aria-hidden="true">🥞</b></button>
+    <button class="keuze" data-niveau="reken">Bakken en rekenen <b aria-hidden="true">🍓</b></button>
+    <button class="keuze" data-niveau="toren">Hoge toren <b aria-hidden="true">🍳</b></button>
+    <button class="keuze" data-niveau="samen">Samen overgooien <b aria-hidden="true">👫</b></button>
+  </div>
+</main>
+
+<main id="spel" class="scherm" hidden>
+  <div id="vak"><div id="wens" hidden></div></div>
+  <div id="boven"><div class="balk">
+    <button class="rond" id="terug" aria-label="Terug naar het begin" data-icoon="huis"></button>
+    <span id="teller"></span>
+    <div><button class="rond" id="lees" aria-label="Zeg het nog eens" data-icoon="lees"></button>
+    <button class="rond" id="geluid" aria-label="Geluid aan of uit" data-icoon="geluid"></button></div>
+  </div></div>
+  <div id="paneel"></div>
+</main>
+
+<script src="../samen/stem.js"></script>
+<script src="../samen/basis.js"></script>
+<script src="../samen/three.min.js"></script>
+<script src="../samen/drie.js"></script>
+<script src="../samen/mensen.js"></script>
+<script>
+// ---- Makkelijk aan te passen ----
+const KLANTEN = 4; // klanten per ronde
+const GASTEN = ['finn','mats','miek'];
+const FRUIT = {aardbei:['🍓','aardbei','aardbeien','#e2383f'], kers:['🍒','kers','kersen','#b81f3a'], bes:['🫐','bes','bessen','#4a5fb5'], banaan:['🍌','stukje banaan','stukjes banaan','#f7dc6a']};
+const SAUS = {stroop:['🍯','stroop','#8a4a1c'], suiker:['🧂','poedersuiker','#ffffff'], choco:['🍫','chocola','#5a3018']};
+const BESLAG = {bloem:['🥄','schep bloem','scheppen bloem','#fffaf0'], ei:['🥚','ei','eieren','#f7c04a'], melk:['🥛','beker melk','bekers melk','#ffffff']};
+const HOOG = [[1.9,'Zo hoog als een kat!'],[2.7,'Zo hoog als een leeuw!'],[3.4,'Zo hoog als een olifant!'],[99,'Zo hoog als een giraf!']]; // hoe hoog ging hij?
+// ---------------------------------
+const NL = ['nul','één','twee','drie','vier','vijf','zes','zeven','acht','negen','tien','elf','twaalf'], Hz = t => t[0].toUpperCase()+t.slice(1), aantal = (n,[,e,m]) => `${NL[n]} ${n === 1 ? e : m}`;
+const T = toneel($('vak'), {lucht:'#ffe6c4', grond:'#e8c09a', oog:[0,4.3,9.6], kijk:[0,1.75,0], breed:6.5, hoog:6.2});
+let niveau = 'tel', nr = 0, wens = null, modus = '', ronde = 0, gast = null, pk = null, stapel = [], gebakken = 0, sterren = 0, mis = 0, tel = 0, doel = 0, laatste = '', record = lees('pannenkoek-toren',0), levens = 3, draai = 0, wacht3 = [], top3 = [];
+const na = (ms,f) => { const r = ronde; setTimeout(() => r === ronde && f(),ms); };
+const zegt = t => { laatste = t; zeg(t); };
+
+// ---- Keuken ----
+const PANY = .34, PANZ = 1.35, BORD = [2.35,.06,.55], KOM = [-2.3,0,.5]; let pan, panX = 0, kom, beslag, lepel, boef, richt, boefT = 0, een, twee, duoPan; const DUOX = [-2.35,2.35];
+if (T) {
+  const s = T.scene; s.add(vorm(new THREE.PlaneGeometry(40,26),'#ffe9cd',[0,5,-4]));
+  for (let x = -9; x < 10; x++) for (let y = 0; y < 7; y++) if ((x+y)%2) { const t = vorm(new THREE.PlaneGeometry(.98,.98),'#ffdcb4',[x,y+.2,-3.98]); t.castShadow = false; s.add(t); }
+  s.add(blok(18,.34,4.6,.14,'#c98a54',[0,-.17,.6]), blok(18,3.4,4.2,.1,'#7fb8ad',[0,-2,.55]));
+  for (let i = -5; i < 6; i++) s.add(blok(1.5,1.9,.1,.08,'#94cabf',[i*1.65,-1.5,2.68]), bol(.08,'#fff4dc',[i*1.65+.5,-1,2.78]));
+  een = groep(); s.add(een); een.add(blok(4.3,.2,2.2,.09,'#39404f',[0,.09,1.3]), cil(.95,1,.05,'#20242e',[0,.21,PANZ],40), ring(.62,.045,mat('#ff7a3c',.4,{emissive:'#ff5a1c',emissiveIntensity:.9}),[0,.235,PANZ]).rotateX(Math.PI/2));
+  // plank met potten
+  s.add(blok(7.4,.14,.6,.05,'#b67a48',[0,4.3,-3.6])); [['#e2574c',-2.9],['#ffc83d',-2.1],['#57a36b',2.1],['#5b8fc9',2.9]].forEach(([k,x]) => s.add(cil(.27,.27,.6,k,[x,4.68,-3.6],24), cil(.2,.2,.14,'#fff4dc',[x,5.02,-3.6],24)));
+  const maakPan = k => { const p = groep(cil(.98,.84,.18,'#2b2f3a',[0,0,0]), cil(.88,.88,.02,mat('#454b5a',.35),[0,.092,0]), ring(.97,.04,'#2b2f3a',[0,.09,0]).rotateX(Math.PI/2), buis([k*.55,.04,.75],[k*1.1,.16,1.75],.09,'#8a5a34')); p.position.set(0,PANY,PANZ); return p; };
+  pan = maakPan(1); een.add(pan);
+  twee = groep(); twee.visible = false; s.add(twee); duoPan = [maakPan(-1),maakPan(1)]; twee.add(...duoPan, cil(.85,.62,.09,'#ffffff',[0,.06,-.45]), cil(.62,.62,.02,'#e8eef5',[0,.11,-.45]));
+  for (const x of DUOX) twee.add(blok(3.9,.2,2.2,.09,'#39404f',[x,.09,1.3]), cil(.95,1,.05,'#20242e',[x,.21,PANZ],40), ring(.62,.045,mat('#ff7a3c',.4,{emissive:'#ff5a1c',emissiveIntensity:.9}),[x,.235,PANZ]).rotateX(Math.PI/2));
+  richt = ring(.55,.05,new THREE.MeshBasicMaterial({color:'#ffc83d',transparent:true,opacity:.9}),[0,.3,PANZ+.02]); richt.rotation.x = Math.PI/2; richt.castShadow = false; richt.visible = false; s.add(richt);
+  een.add(cil(.98,.7,.09,'#ffffff',[BORD[0],BORD[1],BORD[2]]), cil(.72,.72,.02,'#e8eef5',[BORD[0],BORD[1]+.05,BORD[2]]));
+  kom = groep(vorm(new THREE.LatheGeometry([[.35,0],[.62,.1],[.88,.45],[.95,.8],[.9,.8],[.8,.45],[.5,.14],[0,.1]].map(p => new THREE.Vector2(...p)),40),mat('#5b8fc9',.5,{side:THREE.DoubleSide}))); beslag = cil(.8,.6,.05,mat('#f7e6b0',.4),[0,.3,0]); lepel = groep(cil(.05,.05,1.5,'#c98a54',[0,.75,0],12), bol(.18,'#c98a54',[0,0,0],[1,1.3,.5])); lepel.position.set(.2,.3,0); lepel.rotation.z = -.35; kom.add(beslag,lepel); kom.position.set(...KOM); een.add(kom);
+  boef = cavia3d('boefje'); boef.scale.setScalar(.33); boef.position.set(-2.55,0,2.15); boef.rotation.y = .5; s.add(boef);
+}
+const RAUW = new THREE.Color('#f9e8b4'), GOUD = new THREE.Color('#e6aa50'), BRUIN = new THREE.Color('#a9642c'), ZWARTJE = new THREE.Color('#33201a');
+const garKleur = (c,k) => c < .8 ? k.copy(RAUW).lerp(GOUD,c/.8) : c < 1.4 ? k.copy(GOUD).lerp(BRUIN,(c-.8)/.6) : k.copy(BRUIN).lerp(ZWARTJE,Math.min(1,(c-1.4)/.8));
+const VLEKKEN = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,256,256); for (let i = 0; i < 46; i++) { const a = Math.random()*6.3, r = Math.sqrt(Math.random())*105; g.fillStyle = `rgba(150,85,30,${.06+Math.random()*.13})`; g.beginPath(); g.ellipse(128+Math.cos(a)*r,128+Math.sin(a)*r,6+Math.random()*19,5+Math.random()*13,a,0,7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function maakPk() { // kant 0 ligt eerst onder; gar[] houdt per kant bij hoe bruin hij is
+  const m = [0,1].map(() => new THREE.MeshStandardMaterial({map:VLEKKEN,roughness:.8,color:RAUW})), z = new THREE.MeshStandardMaterial({color:RAUW,roughness:.8}), g = groep(vorm(new THREE.CylinderGeometry(.8,.8,.08,48),[z,m[0],m[1]])), b = []; g.children[0].castShadow = true;
+  for (let i = 0; i < 14; i++) { const a = i*2.4, r = .1+Math.sqrt(i/14)*.6, q = bol(.05,'#e5cd8c',[Math.cos(a)*r,.05,Math.sin(a)*r],[1,.35,1]); q.castShadow = false; b.push(q); g.add(q); }
+  g.userData = {m,z,b}; return {g, gar:[0,0], onder:0, y:0, vy:0, x:0, vx:0, staat:'giet', t:0, max:0, hoek:0, klaar:false};
+}
+// In m[] is 0 de bovenkant van de schijf en 1 de onderkant; kant 0 van het spel is de onderkant.
+function kleurPk(p) { const {m,z,b} = p.g.userData; garKleur(p.gar[1],m[0].color); garKleur(p.gar[0],m[1].color); garKleur(Math.min(1,(p.gar[0]+p.gar[1])/2),z.color); const f = p.gar[1] > .05 ? 0 : Math.max(0,Math.min(1,p.gar[0]*1.8-.25)); b.forEach((q,i) => q.scale.setScalar(.05*Math.max(.001,f*(.7+Math.sin(p.t*5+i)*.3)))); }
+
+// ---- Sissen van de pan ----
+let sis = null; function sissen(aan) {
+  if (!ctx || ctx.state !== 'running') return; try { if (!sis) { const n = ctx.sampleRate, b = ctx.createBuffer(1,n,n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random()*2-1)*(Math.random() < .02 ? 1 : .35); const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; s.loop = true; f.type = 'highpass'; f.frequency.value = 3800; g.gain.value = 0; s.connect(f).connect(g).connect(ctx.destination); s.start(); sis = g; } sis.gain.setTargetAtTime(aan && geluid ? .035 : 0,ctx.currentTime,.12); } catch {}
+}
+
+// ---- Verloop ----
+const paneel = h => { $('paneel').innerHTML = h; };
+const knop = (id,e,t,extra = '') => `<button id="${id}" ${extra}><b aria-hidden="true">${e}</b>${t}</button>`;
+function stand() { if (duo) { $('teller').textContent = `🥞 ${duo.klaar}/${DUODOEL}   ❤️ ${duo.levens}`; return; } $('teller').textContent = niveau === 'toren' ? `🥞 ${gebakken}   ${'❤️'.repeat(levens)}` : `${'⭐'.repeat(sterren)}${'☆'.repeat(Math.max(0,KLANTEN-sterren))}`; }
+function roep(t, ms = 1100) { $('roep')?.remove(); const r = document.createElement('div'); r.id = 'roep'; r.textContent = t; $('vak').append(r); setTimeout(() => r.remove(),ms); }
+function ruimOp() { if (!T) return; [...stapel,...top3,...wacht3].forEach(o => T.scene.remove(o)); if (pk) T.scene.remove(pk.g); if (gast) T.scene.remove(gast); stapel = []; top3 = []; wacht3 = []; pk = null; gast = null; richt.visible = false; if (duo) { duo.gasten.forEach(g => T.scene.remove(g)); if (duo.p) T.scene.remove(duo.p.g); duo = null; } een.visible = true; twee.visible = false; richt.position.y = .3; boef.position.set(-2.55,0,2.15); boef.rotation.y = .5; }
+function begin(n) { ronde++; niveau = n; nr = gebakken = sterren = mis = 0; levens = 3; $('start').hidden = true; $('spel').hidden = false; ruimOp(); if (T) T.pas(); panX = 0; gewoonBeeld(); beslagHoog(0); stand(); if (n === 'toren') { $('wens').hidden = true; beslagHoog(1); zegt('Bouw een hoge toren! Gooi de pannenkoek om en vang hem in de pan.'); bakScherm(); na(900,giet); } else if (n === 'samen') beginDuo(); else volgende(); }
+function beslagHoog(f) { if (!T) return; beslag.visible = f > 0; beslag.position.y = .16+f*.42; beslag.scale.setScalar(.62+f*.42); beslag.scale.y = 1; }
+function volgende() {
+  mis = 0; [...stapel,...top3].forEach(o => T.scene.remove(o)); stapel = []; top3 = []; const wie = kies1(GASTEN.filter(g => g !== wens?.wie)), fruit = kies1(Object.keys(FRUIT)), saus = kies1(Object.keys(SAUS)), n = niveau === 'tel' ? Math.min(3,1+rnd(0,1)+(nr > 1 ? 1 : 0)) : rnd(2,3), per = niveau === 'tel' ? 0 : rnd(1,n === 2 ? 4 : 3); wens = {wie,n,fruit,saus,per,f:niveau === 'tel' ? rnd(2,3+nr*2) : per*n};
+  if (T) { gast = persoon(wie); const h = new THREE.Box3().setFromObject(gast).getSize(new THREE.Vector3()).y; gast.scale.multiplyScalar(3.25/h); gast.userData.r = gast.scale.x; T.scene.add(gast); T.tween(1,x => gast?.position.set(-6+6*x,-.8,-1.75),null,'uit'); }
+  $('wens').hidden = false; $('wens').textContent = `🥞×${n} ${FRUIT[fruit][0]} ${SAUS[saus][0]}`; modus = 'bestel'; const naam = MENSEN[wie].naam, z = `${Hz(naam)} wil graag| ${n === 1 ? 'één pannenkoek' : NL[n]+' pannenkoeken'}| met ${FRUIT[fruit][2]}| en ${SAUS[saus][1]}.`;
+  paneel(`<div id="vraag">${z.replaceAll('|','')}</div><button class="groot" id="door">Aan de slag</button>`); uitleg(`Klant ${nr+1} van ${KLANTEN}`); zegt(z); $('door').onclick = () => { tikGeluid(); nr%2 === 0 ? maakBeslag() : naarBakken(); };
+}
+
+// ---- Beslag: tellen, of eerst uitrekenen hoeveel je nodig hebt ----
+let recept = [];
+function maakBeslag() { beslagHoog(0); recept = niveau === 'tel' ? [['bloem',rnd(2,3+nr)],['ei',rnd(1,3)],['melk',rnd(2,4)]] : [['bloem',rnd(1,3)*wens.n,true],['ei',wens.n],['melk',rnd(3,8)]]; ingredient(); }
+function ingredient() {
+  if (!recept.length) return roeren(); const [k,n,som] = recept[0], B = BESLAG[k];
+  if (som) { modus = 'som'; const per = n/wens.n, z = `In één pannenkoek gaat| ${aantal(per,B)}.| Hoeveel heb je nodig voor| ${NL[wens.n]} pannenkoeken?`.replace('gaat',per === 1 ? 'gaat' : 'gaan'), o = hussel([n,...hussel([n-1,n+1,n+per,n+2].filter((x,i,a) => x > 0 && x !== n && a.indexOf(x) === i)).slice(0,2)]); paneel(`<div id="vraag">${z.replaceAll('|','')}</div><div class="groepjes">${Array(wens.n).fill(`<span>🥞 ${B[0].repeat(per)}</span>`).join('')}</div><div class="knoppen">${o.map(x => `<button data-a="${x}">${x}</button>`).join('')}</div>`); uitleg('Tel alle scheppen bij elkaar.'); zegt(z);
+    document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (+b.dataset.a !== n) { foutGeluid(); b.disabled = true; return zeg('Tel ze nog eens bij elkaar.'); } goedGeluid(); recept[0][2] = false; ingredient(); }); return; }
+  telScherm(`Doe| ${aantal(n,B)}| in de kom.`,B[0],B[1].split(' ')[0] === 'beker' ? 'Beker melk' : k === 'ei' ? 'Ei' : 'Schep bloem',n,() => { valIn(k); },() => { recept.shift(); ingredient(); });
+}
+// Tel-scherm: tik een paar keer en zeg zelf wanneer het klopt.
+function telScherm(z, e, naam, n, erbij, klaar) {
+  modus = 'tel'; tel = 0; doel = n; paneel(`<div id="vraag">${z.replaceAll('|','')}</div><div id="rij"></div><div class="knoppen">${knop('erbij',e,naam)}${knop('eraf','↩️','Eentje weg')}${knop('goed','✔️','Klaar')}</div>`); uitleg('Tel mee. Klopt het? Tik op Klaar.'); zegt(z); let dicht = false;
+  $('erbij').onclick = () => { if (dicht) return; if (tel >= 12) return foutGeluid(); tel++; const i = document.createElement('i'); i.textContent = e; $('rij').append(i); toon(320+tel*45,0,.12,'triangle',.2); zeg(NL[tel]); erbij(); };
+  $('eraf').onclick = () => { if (dicht || !tel) return; tel--; $('rij').lastChild?.remove(); tikGeluid(); if (modus === 'tel' && z.includes('pannenkoek')) { const o = top3.pop(); if (o) T.scene.remove(o); } if (tel) zeg(NL[tel]); };
+  $('goed').onclick = () => { if (dicht) return; if (tel !== n) { foutGeluid(); $('rij').classList.remove('nee'); void $('rij').offsetWidth; $('rij').classList.add('nee'); return zeg(`${tel < n ? 'Dat is te weinig.' : 'Dat is te veel.'} Het moeten er| ${NL[n]}| zijn.`); } dicht = true; goedGeluid(); klaar(); };
+}
+function valIn(k) { if (!T) return; const b = k === 'ei' ? bol(.17,'#f6d9b0',[0,0,0],[1,1.3,1]) : k === 'melk' ? bol(.2,'#ffffff',[0,0,0],[.7,1.5,.7]) : bol(.22,'#fffaf0',[0,0,0],[1.2,.7,1]); T.scene.add(b); wacht3.push(b); const x = KOM[0]+(Math.random()-.5)*.5; T.tween(.5,f => b.position.set(x,3.2-2.75*f*f,KOM[2]),() => { T.scene.remove(b); wacht3 = wacht3.filter(q => q !== b); toon(180,0,.1,'sine',.2,90); beslagHoog(Math.min(1,(beslag.visible ? (beslag.position.y-.16)/.42 : 0)+.1)); },'recht'); }
+function roeren() { modus = 'roer'; draai = 0; beslagHoog(1); paneel(`<div id="vraag">Roer het beslag!<small>Draai rondjes in de kom.</small></div><div id="rij"></div><div class="knoppen">${knop('roerknop','🥣','Roer')}</div>`); uitleg('Draai rondjes met je vinger, of tik op Roer.'); zegt('Roer het beslag! Draai rondjes in de kom.'); if (T) kijkNaar([-1.6,3.6,6.4],[-1.7,.7,.3],4.2,3.8); $('roerknop').onclick = () => roer(Math.PI*2); }
+function roer(a) { if (modus !== 'roer') return; const v = Math.floor(draai/(Math.PI*2)); draai += Math.abs(a); const w = Math.floor(draai/(Math.PI*2)); if (w > v) { toon(240+w*30,0,.15,'sine',.15,300+w*40); $('rij').innerHTML = '🥣'.repeat(Math.min(5,w)); zeg(NL[Math.min(5,w)]); } if (w >= 5) { modus = 'wacht'; goedGeluid(); na(700,naarBakken); } }
+let camNr = 0; function kijkNaar(o, k, b, h) { const a = {o:T.oog.clone(),k:T.kijk.clone(),b:T.breed,h:T.hoog}, d = {o:new THREE.Vector3(...o),k:new THREE.Vector3(...k)}, r = ++camNr; T.tween(.8,x => { if (r !== camNr) return; T.oog.lerpVectors(a.o,d.o,x); T.kijk.lerpVectors(a.k,d.k,x); T.breed = a.b+(b-a.b)*x; T.hoog = a.h+(h-a.h)*x; T.pas(); },null,'inuit'); }
+const gewoonBeeld = () => T && kijkNaar([0,4.3,9.6],[0,1.75,0],6.5,6.2);
+
+// ---- Bakken en omgooien ----
+function naarBakken() { gewoonBeeld(); zegt(`Nu bakken! Bak| ${wens.n === 1 ? 'één pannenkoek' : NL[wens.n]+' pannenkoeken'}.`); bakScherm(); na(1500,giet); }
+function bakScherm() { modus = 'bak'; paneel(`<div id="vraag"><span id="bakt">Daar gaat het beslag!</span><small id="bakt2">&nbsp;</small></div><div class="knoppen">${knop('gooi','⬆️','Omgooien','disabled')}${knop('bord','🍽️','Op het bord','disabled')}</div>`); $('gooi').onclick = () => gooi(5.6+Math.random()*1.2); $('bord').onclick = naarBord; uitleg(niveau === 'tel' ? 'Veeg omhoog om te gooien.' : 'Veeg omhoog en vang hem in de gele cirkel.'); }
+function giet() { if (!T || modus !== 'bak' || pk) return; pk = maakPk(); pk.x = panX; T.scene.add(pk.g); toon(500,0,.5,'sine',.12,180); bakTekst('Daar gaat het beslag!',''); }
+function bakTekst(a, b) { if (!$('bakt')) return; if ($('bakt').textContent !== a) $('bakt').textContent = a; $('bakt2').textContent = b || '\u00a0'; }
+const garTijd = () => niveau === 'toren' ? .34+Math.min(.3,gebakken*.015) : .26;
+function gooi(vy) {
+  if (modus !== 'bak' || !pk || pk.staat !== 'pan') return; if (pk.gar[pk.onder] < .5) { roep('Nog even wachten'); return zeg('Nog even wachten. Hij is nog nat.'); }
+  pk.staat = 'lucht'; pk.vy = Math.max(4.8,Math.min(8.4,vy)); pk.duur = 2*pk.vy/9.5; pk.t0 = 0; pk.half = pk.vy > 7.4 ? 5 : pk.vy > 6.2 ? 3 : 1; pk.van = pk.x = panX; const w = niveau === 'tel' ? Math.random()*.45 : niveau === 'reken' ? .35+Math.random()*.75 : Math.min(1.7,.4+gebakken*.07+Math.random()*.7), kant = panX > .7 ? -1 : panX < -.7 ? 1 : kies1([-1,1]); pk.naar = Math.max(-1.55,Math.min(1.55,panX+kant*w)); richt.visible = true; richt.position.x = pk.naar; $('gooi').disabled = $('bord').disabled = true; $('gooi').classList.remove('nu'); $('bord').classList.remove('nu'); toon(260,0,pk.duur*.5,'sine',.16,950); bakTekst('Hoppa!',niveau === 'tel' ? '' : 'Vang hem in de pan!'); T.tween(.28,x => pan.position.y = PANY+Math.sin(x*Math.PI)*.4,null,'recht');
+}
+function land() {
+  const p = pk; richt.visible = false; const af = Math.abs(p.naar-panX), ruim = niveau === 'tel' ? 1.05 : niveau === 'reken' ? .8 : .72;
+  if (af < ruim) { p.staat = 'pan'; p.onder = 1-p.onder; p.g.rotation.x = p.onder ? Math.PI : 0; p.x = p.naar; p.worpen = (p.worpen ?? 0)+1; toon(170,0,.16,'triangle',.3,70); toon(900,.03,.12,'sine',.1,1300); const h = HOOG.find(q => p.max < q[0])[1]; roep(p.half > 1 ? `${(p.half-1)/2+1}× gedraaid!` : 'Gevangen!'); if (p.worpen === 1) zeg(h); bakTekst('Gevangen!',h); T.tween(.2,x => pan.position.y = PANY-Math.sin(x*Math.PI)*.12,null,'recht'); return; }
+  p.staat = 'val'; p.vx = Math.sign(p.naar-panX || 1)*1.3; mis++; foutGeluid();
+}
+function opGrond(p, zin) { // Boefje snoept hem op
+  T.scene.remove(p.g); if (pk === p) pk = null; toon(220,0,.09,'square',.07,150); toon(200,.18,.09,'square',.07,140); toon(230,.36,.09,'square',.07,150); boefT = 1.6; if (niveau === 'toren') { levens--; stand(); if (levens <= 0) return torenKlaar(); } bakTekst('Oeps!',zin); zeg(zin); na(1700,giet);
+}
+function naarBord() {
+  const p = pk; if (!p || p.staat !== 'pan' || !p.klaar) return; p.staat = 'weg'; pk = null; gebakken++; const i = stapel.length, van = p.g.position.clone(), doelY = BORD[1]+.12+i*.105; stapel.push(p.g); $('gooi').disabled = $('bord').disabled = true; $('bord').classList.remove('nu'); toon(400,0,.3,'sine',.14,700); const sx = (Math.random()-.5)*.1;
+  T.tween(.65,x => { p.g.position.set(van.x+(BORD[0]+sx-van.x)*x,van.y+(doelY-van.y)*x+Math.sin(x*Math.PI)*1.1,van.z+(BORD[2]-van.z)*x); },() => { toon(150,0,.12,'triangle',.25,80); },'inuit'); stand();
+  if (niveau === 'toren') { if (gebakken <= 60) zeg(String(gebakken)); roep(`${gebakken}!`); const h = gebakken*.105; if (h > 1.2) kijkNaar([0,4.3+h*.5,9.6+h*.9],[0,1.75+h*.42,0],6.5,6.2+h*.7); return na(750,giet); }
+  zeg(NL[stapel.length]); if (stapel.length < wens.n) { bakTekst(`${stapel.length} van de ${wens.n} klaar`,''); na(900,giet); } else { bakTekst('Alle pannenkoeken zijn klaar!',''); modus = 'wacht'; na(1000,beleggen); }
+}
+function torenKlaar() { modus = 'klaar'; const n = gebakken, nieuw = n > record; if (nieuw) { record = n; bewaar('pannenkoek-toren',n); } na(1300,() => feest('🥞',nieuw && n ? 'Een nieuw record!' : 'Wat een toren!',`${n} ${n === 1 ? 'pannenkoek' : 'pannenkoeken'} hoog. Record: ${record}.`,[['Nog een keer',() => begin('toren')],['Klaar',naarStart]])); }
+
+// ---- Samen overgooien: twee spelers, elk een pan op de eigen helft. Mikken: schuin naar de ander vegen ----
+const DUO = ['finn','mats'], DUOLEVENS = 5, DUODOEL = 5, GAAR = .8, DONKER = 1.35; let duo = null, duoToets = [0,0]; const vingers = new Map();
+function beginDuo() {
+  if (!T) return; modus = 'samen'; vingers.clear(); duoToets = [0,0]; $('wens').hidden = true; een.visible = false; twee.visible = true; richt.position.y = .56; boef.position.set(0,0,1.95); boef.rotation.y = 0; kijkNaar([0,4.4,10.5],[0,1.75,0],9,5.7);
+  duo = {x:[...DUOX], bij:kies1([0,1]), p:null, worp:0, klaar:0, goud:0, levens:DUOLEVENS, mik:null, juich:[0,0], gasten:DUO.map((w,i) => { const g = persoon(w), h = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).y; g.scale.multiplyScalar(3.25/h); g.userData.r = g.scale.x; g.position.set(DUOX[i],-.8,-1.75); T.scene.add(g); return g; })};
+  paneel(`<div id="vraag"><span id="bakt">Bak samen ${NL[DUODOEL]} pannenkoeken</span><small id="bakt2">Gooi ze naar elkaar over.</small></div><div class="knoppen duo">${DUO.map((w,i) => `<button id="duo${i}" disabled></button>`).join('')}</div>`);
+  [0,1].forEach(i => { const b = $('duo'+i); b.onpointerdown = e => { try { b.setPointerCapture(e.pointerId); } catch {} duoKnop(i,true); }; b.onpointerup = () => duoKnop(i,false); b.onpointercancel = () => { if (duo?.mik?.i === i) duo.mik = null; }; b.oncontextmenu = e => e.preventDefault(); });
+  uitleg('Veeg schuin omhoog naar de ander.'); stand(); zegt('Bak samen vijf pannenkoeken. Gooi ze naar elkaar over! Mik op de pan van de ander.'); na(2600,duoGiet);
+}
+function duoGiet() { if (!duo || duo.p) return; const p = duo.p = maakPk(); p.beurt = 0; p.keer = [0,0]; T.scene.add(p.g); toon(500,0,.5,'sine',.12,180); }
+const duoKlaar = p => p.gar[0] >= GAAR && p.gar[1] >= GAAR, duoMag = p => p.staat === 'pan' && p.beurt >= .35 && p.gar[p.onder] >= (p.keer[p.onder] ? GAAR : GAAR/2); // elke kant bakt twee keer
+// Knop of toets: ingedrukt houden laat de gele cirkel lopen, loslaten gooit daarheen. Is hij klaar, dan gaat hij op het bord.
+function duoKnop(i, neer) {
+  const p = duo?.p; if (modus !== 'samen' || !p || duo.bij !== i || p.staat !== 'pan') { if (duo?.mik?.i === i) duo.mik = null; return; } if (neer) { if (duoKlaar(p)) return duoBord(i); if (!duoMag(p)) return duoNat(); duo.mik = {i,t:0,ver:0}; return; }
+  if (duo.mik?.i === i) { const ver = duo.mik.ver; duo.mik = null; duoGooi(i,ver,6.4); }
+}
+function duoNat() { roep('Nog even bakken'); foutGeluid(); }
+// ver: 0 = recht omhoog, 1 = precies het midden van de andere pan
+function duoGooi(i, ver, vy) {
+  const p = duo?.p; if (modus !== 'samen' || !p || duo.bij !== i || p.staat !== 'pan') return; if (!duoMag(p)) return duoNat();
+  p.keer[p.onder]++; p.staat = 'lucht'; p.vy = Math.max(5.2,Math.min(8.2,vy)); p.duur = 2*p.vy/9.5; p.t0 = 0; p.half = p.vy > 6.9 ? 3 : 1; p.van = duo.x[i]; p.van2 = i; const kant = i ? -1 : 1; p.ver = Math.max(-.3,Math.min(1.5,ver)); p.naar = DUOX[i]+kant*4.7*p.ver; duo.mik = null; richt.visible = true; richt.position.x = p.naar; toon(260,0,p.duur*.5,'sine',.16,950); bakTekst(`Vangen, ${MENSEN[DUO[p.naar < 0 ? 0 : 1]].naam}!`,''); T.tween(.28,x => duoPan[i].position.y = PANY+Math.sin(x*Math.PI)*.4,null,'recht');
+}
+function duoLand() {
+  const p = duo.p, j = p.naar < 0 ? 0 : 1, over = j !== p.van2, dx = p.naar-duo.x[j]; richt.visible = false;
+  if (Math.abs(dx) >= .95) { p.staat = 'val'; p.vx = Math.sign(dx || 1)*.9; p.vy = 0; foutGeluid(); const z = p.ver > 1.2 ? 'Te ver!' : p.ver < .8 ? 'Niet ver genoeg!' : 'Oeps!'; duo.bij = j; roep(z,1300); if (z !== 'Oeps!') zeg(z); return; }
+  duo.bij = j; p.staat = 'pan'; p.beurt = 0; p.gemeld = false; p.onder = 1-p.onder; p.g.rotation.x = p.onder ? Math.PI : 0; toon(170,0,.16,'triangle',.3,70); T.tween(.2,x => duoPan[j].position.y = PANY-Math.sin(x*Math.PI)*.12,null,'recht');
+  if (over) { duo.worp++; duo.juich[j] = .7; toon(700,.03,.14,'sine',.12,1000); roep(Math.abs(p.ver-1) < .1 ? 'Perfect gemikt!' : `${duo.worp}× gevangen!`,900); if (duo.worp <= 100) zeg(String(duo.worp)); } else roep('Naar je eigen pan!',900);
+}
+function duoBord(i) {
+  const p = duo.p; if (!p || p.staat !== 'pan' || duo.bij !== i || !duoKlaar(p)) return; const van = p.g.position.clone(), y = .16+stapel.length*.085, goud = Math.max(...p.gar) <= DONKER; p.staat = 'weg'; duo.p = null; duo.mik = null; stapel.push(p.g); duo.klaar++; if (goud) duo.goud++; duo.juich = [1.6,1.6]; duo.bij = 1-i; stand(); [523,659,784].forEach((f,q) => toon(f,.15+q*.1,.25));
+  const z = goud ? 'Goudbruin! Perfect gebakken.' : 'Een beetje donker, maar wel lekker.'; bakTekst(goud ? 'Goudbruin!' : 'Een beetje donker',`${duo.klaar} van de ${DUODOEL} klaar`); zeg(z); T.tween(.8,x => { p.g.position.set(van.x*(1-x),van.y+(y-van.y)*x+Math.sin(x*Math.PI)*1.3,van.z+(-.45-van.z)*x); p.g.scale.setScalar(1-x*.2); },null,'inuit'); if (duo.klaar < DUODOEL) return na(2300,duoGiet); na(2400,() => duoEinde(true));
+}
+function duoMis(p, zin) {
+  T.scene.remove(p.g); duo.p = null; duo.levens--; stand(); boefT = 1.6; for (let i = 0; i < 3; i++) toon(220-i%2*20,i*.18,.09,'square',.07,150); if (duo.levens <= 0) { bakTekst('Boefje heeft zijn buik vol!',''); modus = 'wacht'; return na(1500,() => duoEinde(false)); } bakTekst('Oeps!',zin); zeg(zin); na(2100,duoGiet);
+}
+function duoEinde(goed) { modus = 'klaar'; const n = duo.klaar, k = n === 1 ? 'pannenkoek' : 'pannenkoeken'; feest(goed ? '👫' : '🐹',goed ? 'Goed samengewerkt!' : 'Boefje heeft zijn buik vol!',`Jullie bakten ${n} ${k}${n ? `, ${duo.goud} goudbruin` : ''}. ${duo.worp} keer overgegooid!`,[['Nog een keer',() => begin('samen')],['Klaar',naarStart]]); }
+function duoStap(t, dt) {
+  const d = duo, p = d.p; d.gasten.forEach((g,i) => { leefMens(g,t+i*2); d.juich[i] -= dt; zwaai(g,t,d.juich[i] > 0); }); for (const i of [0,1]) { d.x[i] = Math.max(DUOX[i]-1.05,Math.min(DUOX[i]+1.05,d.x[i]+duoToets[i]*dt*2.8)); duoPan[i].position.x += (d.x[i]-duoPan[i].position.x)*Math.min(1,dt*18); }
+  if (d.mik) { d.mik.t += dt; d.mik.ver = .7-.7*Math.cos(d.mik.t*2.1); richt.visible = true; richt.position.x = DUOX[d.mik.i]+(d.mik.i ? -1 : 1)*4.7*d.mik.ver; } else if (p?.staat !== 'lucht') richt.visible = false;
+  sissen(p?.staat === 'pan' && modus === 'samen'); if (richt.visible) richt.scale.setScalar(1+Math.sin(t*9)*.08);
+  for (const i of [0,1]) { const b = $('duo'+i), mijn = p?.staat === 'pan' && d.bij === i && modus === 'samen', kl = mijn && duoKlaar(p), aan = mijn && (kl || duoMag(p)); if (!b) continue; const h = `<b aria-hidden="true">${kl ? '🍽️' : '🎯'}</b>${kl ? 'Op het bord' : MENSEN[DUO[i]].naam}`; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } b.disabled = !aan; b.classList.toggle('nu',!!aan); }
+  if (!p) return; p.t += dt; const q = duoPan[d.bij].position, naam = MENSEN[DUO[d.bij]].naam;
+  if (p.staat === 'giet') { const f = Math.min(1,p.t/.8); p.g.scale.set(Math.max(.05,f),1,Math.max(.05,f)); p.g.position.set(q.x,PANY+.15,PANZ); if (f >= 1) p.staat = 'pan'; }
+  else if (p.staat === 'pan') {
+    p.beurt += dt; p.g.position.set(q.x,q.y+.15,PANZ); const c = p.gar[p.onder] += dt*.25*(p.gar[p.onder] > .95 ? .45 : 1), kl = duoKlaar(p); if (modus !== 'samen') return;
+    bakTekst(kl ? 'Hij is klaar!' : duoMag(p) ? `${naam}, gooi maar!` : `${naam} bakt…`,c > DONKER ? 'Snel, hij wordt donker!' : kl ? 'Leg hem op het bord' : duoMag(p) ? 'Veeg schuin naar de ander' : p.keer[p.onder] ? 'Wacht tot hij goudbruin is' : 'Wacht op de belletjes'); if (kl && !p.gemeld) { p.gemeld = true; zeg('Hij is klaar! Leg hem op het bord.'); toon(1050,0,.15,'sine',.15); }
+    if (c > 1.45 && Math.random() < dt*7) { const o = bol(.12,mat('#8a8583',1,{transparent:true,opacity:.35}),[q.x+(Math.random()-.5),PANY+.2,PANZ]); o.castShadow = false; T.scene.add(o); T.tween(1.3,f => { o.position.y = PANY+.2+f*1.8; o.scale.setScalar(.12+f*.25); },() => T.scene.remove(o)); }
+    if (c > 2.1) { p.staat = 'weg'; d.mik = null; foutGeluid(); duoVoer(p,'Aangebrand! Boefje lust hem nog wel.'); } }
+  else if (p.staat === 'lucht') { p.t0 += dt; const f = Math.min(1,p.t0/p.duur), y = p.vy*p.t0-4.75*p.t0*p.t0; p.g.position.set(p.van+(p.naar-p.van)*f,PANY+.15+Math.max(0,y),PANZ); p.g.rotation.x = (p.onder ? Math.PI : 0)-f*p.half*Math.PI; if (f >= 1) duoLand(); }
+  else if (p.staat === 'val') { p.vy -= 9*dt; p.g.position.x += p.vx*dt; p.g.position.z += dt*.8; p.g.position.y = Math.max(.24,p.g.position.y+p.vy*dt); if (p.g.position.y <= .25) { p.staat = 'weg'; p.g.rotation.set(0,0,0); toon(130,0,.2,'triangle',.3,55); na(450,() => duoVoer(p,'Oeps, gevallen! Boefje eet hem op.')); } }
+  kleurPk(p);
+}
+function duoVoer(p, zin) { const v = p.g.position.clone(); T.tween(.8,f => { p.g.position.set(v.x*(1-f),v.y+Math.sin(f*Math.PI)*.9,v.z+(2.35-v.z)*f); p.g.scale.setScalar(1-f*.6); },() => { if (duo?.p === p) duoMis(p,zin); },'recht'); }
+// Schuin omhoog vegen: hoe schuiner en harder, hoe verder.
+function duoVeeg(f, e, los) {
+  const s = f.spoor; s.push([e.timeStamp,e.clientY,e.clientX]); while (s.length > 2 && e.timeStamp-s[0][0] > 160) s.shift(); const dy = s[0][1]-e.clientY, dx = (e.clientX-s[0][2])*(f.i ? -1 : 1), ms = Math.max(16,e.timeStamp-s[0][0]), l = Math.hypot(dx,dy); if (dy < 20 || l < (los ? 36 : 80) || l/ms < .3) return; s.length = 0; f.gegooid = true;
+  const kracht = Math.max(.75,Math.min(1.25,.76+l/ms*.14)); duoGooi(f.i,Math.max(-.3,dx/dy)*kracht,5.2+Math.min(3,l/ms*1.1));
+}
+
+// ---- Beleggen: tellen of eerlijk verdelen, en de goede saus ----
+const fruit3 = k => k === 'banaan' ? cil(.13,.13,.06,FRUIT[k][3],[0,0,0],20) : k === 'bes' ? bol(.09,FRUIT[k][3],[0,0,0]) : k === 'kers' ? groep(bol(.11,FRUIT[k][3],[0,0,0]), cil(.012,.012,.2,'#4f8a3d',[.02,.16,0],6)) : groep(kegel(.12,.24,FRUIT[k][3],[0,0,0],16).rotateX(Math.PI), kegel(.09,.07,'#4f9d3d',[0,.13,0],8));
+function strooi(k) { if (!T) return; const i = top3.length, a = i*2.4, r = .12+Math.sqrt(i/12)*.5, o = fruit3(k), y = BORD[1]+.12+(stapel.length-1)*.105+.14; T.scene.add(o); top3.push(o); T.tween(.45,x => o.position.set(BORD[0]+Math.cos(a)*r,y+2.2*(1-x),BORD[2]+Math.sin(a)*r),null,'stuiter'); }
+function beleggen() { if (T) kijkNaar([1.7,3.6,6.4],[1.75,.85,.3],4.2,3.8); const F = FRUIT[wens.fruit]; niveau === 'tel' ? telScherm(`Leg| ${aantal(wens.f,F)}| op de pannenkoeken.`,F[0],Hz(F[1].replace('stukje ','')),wens.f,() => strooi(wens.fruit),saus) : verdeel(); }
+function verdeel() {
+  const F = FRUIT[wens.fruit], b = Array(wens.n).fill(0), z = `Verdeel| ${aantal(wens.f,F)}| eerlijk over| ${NL[wens.n]} pannenkoeken.`; modus = 'verdeel'; let over = wens.f, dicht = false;
+  paneel(`<div id="vraag">${z.replaceAll('|','')}</div><div id="rij"></div><div class="borden">${b.map((_,i) => `<button data-b="${i}" aria-label="Pannenkoek ${i+1}"></button>`).join('')}</div><div class="knoppen">${knop('opnieuw','↩️','Opnieuw')}${knop('goed','✔️','Klaar')}</div>`); uitleg('Tik op een pannenkoek om er iets op te leggen.'); zegt(z);
+  const toonB = () => { $('rij').textContent = F[0].repeat(over) || '…'; document.querySelectorAll('[data-b]').forEach((k,i) => k.textContent = F[0].repeat(b[i])); }; toonB();
+  document.querySelectorAll('[data-b]').forEach((k,i) => k.onclick = () => { if (dicht) return; if (!over) { foutGeluid(); return zeg('Alles is op. Is het eerlijk verdeeld?'); } over--; b[i]++; toon(360+b[i]*60,0,.12,'triangle',.2); zeg(NL[b[i]]); toonB(); });
+  $('opnieuw').onclick = () => { if (dicht) return; tikGeluid(); b.fill(0); over = wens.f; toonB(); };
+  $('goed').onclick = () => { if (dicht) return; if (over) { foutGeluid(); return zeg('Er ligt nog fruit. Verdeel alles.'); } if (b.some(x => x !== b[0])) { foutGeluid(); return zeg('Dat is nog niet eerlijk. Op elke pannenkoek moet evenveel.'); } dicht = true; goedGeluid(); for (let i = 0; i < wens.f; i++) na(i*70,() => strooi(wens.fruit)); const t = `Eerlijk verdeeld! Elke pannenkoek krijgt| ${aantal(b[0],F)}.`; $('vraag').textContent = t.replace('|',''); zeg(t); na(3300,saus); };
+}
+function saus() {
+  modus = 'saus'; const wat = SAUS[wens.saus][1], naam = MENSEN[wens.wie].naam, z = `Wat wilde ${naam} er nog bij?`; paneel(`<div id="vraag">${z}</div><div class="knoppen">${hussel(Object.keys(SAUS)).map(k => `<button data-s="${k}"><b aria-hidden="true">${SAUS[k][0]}</b>${Hz(SAUS[k][1])}</button>`).join('')}</div>`); uitleg('Weet je het nog? Kijk naar de bestelling.'); zegt(z);
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (modus !== 'saus') return; if (b.dataset.s !== wens.saus) { foutGeluid(); b.disabled = true; return zeg(`Nee, het was ${wat}.`); } modus = 'wacht'; giettop(); goedGeluid(); na(1500,opdienen); });
+}
+function giettop() { if (!T) return; const y = BORD[1]+.12+(stapel.length-1)*.105+.07, k = SAUS[wens.saus][2]; if (wens.saus === 'suiker') { for (let i = 0; i < 46; i++) { const o = bol(.022+Math.random()*.02,'#ffffff',[0,0,0]), a = Math.random()*6.3, r = Math.sqrt(Math.random())*.7, d = Math.random(); o.castShadow = false; T.scene.add(o); top3.push(o); T.tween(.6+d*.6,x => o.position.set(BORD[0]+Math.cos(a)*r,y+2*(1-x),BORD[2]+Math.sin(a)*r),null,'recht'); } return; }
+  const m = mat(k,.15); for (let i = 0; i < 40; i++) { const f = i/39, x = -.62+f*1.24, o = bol(.06,m,[0,0,0],[1.1,.4,1.1]); o.castShadow = false; o.visible = false; T.scene.add(o); top3.push(o); o.position.set(BORD[0]+x,y,BORD[2]+Math.sin(f*Math.PI*5)*.45*Math.sqrt(Math.max(.05,1-(x/.75)**2))); na(i*24,() => o.visible = true); } }
+function opdienen() {
+  gewoonBeeld(); sterren++; stand(); modus = 'eet'; const naam = MENSEN[wens.wie].naam, z = `Mmm, lekker! Dank je wel, zegt ${naam}.`; paneel(`<div id="vraag">${z}<small>${mis ? '' : 'Geen enkele pannenkoek gevallen!'}</small></div>`); uitleg('Eet smakelijk!'); zegt(z); [523,659,784].forEach((f,i) => toon(f,i*.12,.25)); if (T) for (let i = 0; i < 9; i++) na(i*110,() => { const h = groep(bol(.1,'#ec5f7c',[-.07,.05,0]), bol(.1,'#ec5f7c',[.07,.05,0]), kegel(.155,.2,'#ec5f7c',[0,-.09,0],16).rotateX(Math.PI)), x = (Math.random()-.5)*2; T.scene.add(h); T.tween(1.4,f => { h.position.set(x,2+f*2.2,-1); h.scale.setScalar(Math.max(.01,Math.sin(f*Math.PI))*1.3); },() => T.scene.remove(h),'recht'); });
+  na(3400,() => { const g = gast; gast = null; if (g) T.tween(.9,x => g.position.x = 6*x*x,() => T.scene.remove(g),'recht'); nr++; if (nr < KLANTEN) return na(700,volgende); modus = 'klaar'; $('wens').hidden = true; feest('👨‍🍳','Jij bent een topkok!',`Je bakte ${gebakken} pannenkoeken.`,[['Nog een keer',() => begin(niveau)],['Klaar',naarStart]]); });
+}
+
+// ---- Alles beweegt ----
+if (T) T.elke = (t,dt) => {
+  if ($('spel').hidden) return; if (gast) { leefMens(gast,t); if (modus === 'eet') zwaai(gast,t); } leef(boef,t); boef.position.y = boefT > 0 ? Math.abs(Math.sin(t*12))*.12 : 0; boef.userData.hoofd.rotation.x = boefT > 0 ? .25+Math.sin(t*18)*.15 : 0; boefT -= dt;
+  if (duo) return duoStap(t,dt);
+  if (modus === 'roer') { const a = draai; lepel.position.set(Math.cos(a)*.34,.4,Math.sin(a)*.34); lepel.rotation.set(Math.sin(a)*.3,0,-Math.cos(a)*.3); }
+  if (toets) panX = Math.max(-1.6,Math.min(1.6,panX+toets*dt*2.6)); if (niveau === 'tel' && pk?.staat === 'lucht' && !sleep) panX += (pk.naar-panX)*Math.min(1,dt*2.2); pan.position.x += (panX-pan.position.x)*Math.min(1,dt*18);
+  const p = pk; sissen(!!p && p.staat === 'pan' && modus === 'bak'); if (richt.visible) richt.scale.setScalar(1+Math.sin(t*9)*.08); if (!p) return; p.t += dt;
+  if (p.staat === 'giet') { const f = Math.min(1,p.t/.9); p.g.scale.set(Math.max(.05,f),1,Math.max(.05,f)); p.x = panX; p.g.position.set(pan.position.x,PANY+.15,PANZ); if (f >= 1) p.staat = 'pan'; }
+  else if (p.staat === 'pan') { p.x += (panX-p.x)*Math.min(1,dt*10); p.g.position.set(pan.position.x+(p.x-panX)*.4,pan.position.y+.15,PANZ); const c = p.gar[p.onder]; p.gar[p.onder] += garTijd()*dt*(c > .95 ? (niveau === 'tel' ? .22 : niveau === 'reken' ? .4 : .6) : 1); const nu = p.gar[p.onder], and = p.gar[1-p.onder]; p.klaar = nu >= .5 && and >= .5; const G = $('gooi'), B = $('bord'); if (G) { G.disabled = nu < .5; B.disabled = !p.klaar; G.classList.toggle('nu',nu >= .5 && !p.klaar); B.classList.toggle('nu',p.klaar); }
+    if (nu < .5) bakTekst(and ? 'Nu de andere kant' : 'Wacht op de belletjes…',''); else if (!p.klaar) { if (!p.riep) { p.riep = true; zeg('Nu omgooien!'); } bakTekst('Nu omgooien!',nu > 1.25 ? 'Snel, hij wordt donker!' : 'Veeg omhoog'); } else { if (!p.riep2) { p.riep2 = true; if (niveau !== 'toren') zeg('Hij is klaar! Leg hem op het bord.'); toon(1050,0,.15,'sine',.15); } bakTekst('Hij is klaar!','Op het bord, of nog een keer gooien?'); }
+    if (nu > 1.4 && Math.random() < dt*7) { const o = bol(.12,mat('#8a8583',1,{transparent:true,opacity:.35}),[p.g.position.x+(Math.random()-.5),PANY+.2,PANZ]); o.castShadow = false; T.scene.add(o); T.tween(1.3,f => { o.position.y = PANY+.2+f*1.8; o.scale.setScalar(.12+f*.25); },() => T.scene.remove(o)); }
+    if (nu > 2.1) { p.staat = 'weg'; foutGeluid(); const v = p.g.position.clone(); T.tween(.7,f => p.g.position.set(v.x+(boef.position.x-v.x)*f,v.y+Math.sin(f*Math.PI)*1.2-.2*f,v.z+(boef.position.z-v.z)*f),() => opGrond(p,'Aangebrand! Boefje lust hem nog wel.'),'recht'); } }
+  else if (p.staat === 'lucht') { p.t0 += dt; const f = Math.min(1,p.t0/p.duur), y = p.vy*p.t0-4.75*p.t0*p.t0; p.max = Math.max(p.max,y); p.g.position.set(p.van+(p.naar-p.van)*f,PANY+.15+Math.max(0,y),PANZ); p.g.rotation.x = (p.onder ? Math.PI : 0)-f*p.half*Math.PI; if (f >= 1) land(); }
+  else if (p.staat === 'val') { p.vy = (p.vy > 0 ? 0 : p.vy)-9*dt; p.g.position.x += p.vx*dt; p.g.position.y = Math.max(.14,p.g.position.y+p.vy*dt); p.g.position.z += dt*.8; p.g.rotation.z += dt*2*Math.sign(-p.vx); if (p.g.position.y <= .15) { p.staat = 'weg'; p.g.rotation.set(0,0,0); toon(130,0,.2,'triangle',.3,55); roep('Oeps!'); const v = p.g.position.clone(); T.tween(.7,f => { p.g.position.set(v.x+(boef.position.x+.2-v.x)*f,v.y+Math.sin(f*Math.PI)*.8,v.z+(boef.position.z+.1-v.z)*f); p.g.scale.setScalar(1-f*.5); },() => opGrond(p,'Oeps, gevallen! Boefje eet hem op.'),'recht'); } }
+  kleurPk(p);
+};
+function leefMens(m, t) { m.scale.y = m.userData.r*(1+Math.sin(t*2.2)*.008); m.rotation.y = Math.sin(t*.7)*.12; }
+
+// ---- Vinger, muis en toetsen ----
+let sleep = null, toets = 0; const v0 = $('vak'), perPx = () => T.breed/Math.max(1,Math.min(v0.clientWidth,v0.clientHeight*T.breed/T.hoog));
+// Snel omhoog vegen? Dan komt er een worpsnelheid uit, anders 0.
+function veeg(s, e) { s.push([e.timeStamp,e.clientY]); while (s.length > 2 && e.timeStamp-s[0][0] > 130) s.shift(); const dy = s[0][1]-e.clientY, ms = Math.max(16,e.timeStamp-s[0][0]); if (dy <= 34 || dy/ms <= .3) return 0; s.length = 0; s.push([e.timeStamp,e.clientY]); return 4.6+Math.min(3.8,dy/ms*1.7); }
+v0.addEventListener('pointerdown', e => { if (!T || $('spel').hidden) return; if (modus === 'samen') { const q = v0.getBoundingClientRect(), i = e.clientX < q.left+q.width/2 ? 0 : 1; try { v0.setPointerCapture(e.pointerId); } catch {} vingers.set(e.pointerId,{i,x:e.clientX,pan:duo.x[i],spoor:[[e.timeStamp,e.clientY,e.clientX]]}); return; } if (sleep) return; try { v0.setPointerCapture(e.pointerId); } catch {} sleep = {id:e.pointerId,x:e.clientX,pan:panX,spoor:[[e.timeStamp,e.clientY]],h:null}; });
+v0.addEventListener('pointermove', e => { const f = vingers.get(e.pointerId); if (f && modus === 'samen' && duo) { if (f.gegooid) return; const p = duo.p, gooit = p?.staat === 'pan' && duo.bij === f.i; if (gooit) { duoVeeg(f,e); if (f.gegooid) { duo.x[f.i] = f.pan; return; } } duo.x[f.i] = Math.max(DUOX[f.i]-1.05,Math.min(DUOX[f.i]+1.05,f.pan+(e.clientX-f.x)*perPx())); return; }
+  if (!sleep || e.pointerId !== sleep.id) return;
+  if (modus === 'roer') { const c = new THREE.Vector3(KOM[0],.5,KOM[2]).project(T.camera), q = v0.getBoundingClientRect(), h = Math.atan2(e.clientY-(q.top+(1-c.y)/2*q.height),e.clientX-(q.left+(c.x+1)/2*q.width)); if (sleep.h !== null) { let d = h-sleep.h; d = Math.atan2(Math.sin(d),Math.cos(d)); if (Math.abs(d) < 1.6) roer(d); } sleep.h = h; return; }
+  if (modus !== 'bak') return; panX = Math.max(-1.6,Math.min(1.6,sleep.pan+(e.clientX-sleep.x)*perPx())); if (pk?.staat !== 'pan') { sleep.spoor = [[e.timeStamp,e.clientY]]; return; } const v = veeg(sleep.spoor,e); if (v) gooi(v); });
+for (const n of ['pointerup','pointercancel']) v0.addEventListener(n, e => { const f = vingers.get(e.pointerId); if (f && n === 'pointerup' && !f.gegooid && duo?.p?.staat === 'pan' && duo.bij === f.i) duoVeeg(f,e,true); vingers.delete(e.pointerId); if (sleep && e.pointerId === sleep.id) sleep = null; });
+const DUOKEYS = {a:[0,-1],d:[0,1],ArrowLeft:[1,-1],ArrowRight:[1,1]};
+document.addEventListener('keydown', e => { if (modus !== 'samen') return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, q = DUOKEYS[k]; if (q) duoToets[q[0]] = q[1]; else if ((k === 'w' || k === 'ArrowUp') && !e.repeat) { e.preventDefault(); duoKnop(k === 'w' ? 0 : 1,true); } });
+document.addEventListener('keyup', e => { if (modus === 'samen' && /^(w|ArrowUp)$/i.test(e.key)) duoKnop(e.key.length === 1 ? 0 : 1,false); const q = DUOKEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (q && duoToets[q[0]] === q[1]) duoToets[q[0]] = 0; });
+document.addEventListener('keydown', e => { if ($('spel').hidden || modus !== 'bak') return; if (e.key === 'ArrowLeft') toets = -1; else if (e.key === 'ArrowRight') toets = 1; else if (e.key === 'ArrowUp' || (e.key === ' ' && e.target === document.body)) { e.preventDefault(); if (!e.repeat) gooi(5.6+Math.random()*1.5); } else if (e.key === 'ArrowDown') naarBord(); });
+document.addEventListener('keyup', e => { if ((e.key === 'ArrowLeft' && toets < 0) || (e.key === 'ArrowRight' && toets > 0)) toets = 0; });
+
+function naarStart() { ronde++; modus = ''; sissen(false); zwijg(); ruimOp(); $('roep')?.remove(); $('spel').hidden = true; $('start').hidden = false; }
+document.querySelectorAll('[data-niveau]').forEach(b => b.onclick = () => begin(b.dataset.niveau)); $('terug').onclick = naarStart; $('lees').onclick = () => { wekGeluid(); zeg(laatste); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) sissen(false); });
+</script>
+</body>
+</html>

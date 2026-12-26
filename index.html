@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kinderspellen</title>
-<meta name="claude:search" content="Startpagina met twintig Nederlandse leerspellen voor kinderen van 4 tot 7 jaar: Raketrekenen, Doolhof, Woordpuzzel, Zoek de verschillen, Penalty's en Vrije trap (voetbal), Dierenbakkerij, Cavia kapper, Tandenpoetsen, Helikoptermissie, Ontdek Nederland en Ontdek Europa (topografie), Klokkijken, Verkeersregels, Fietsen in De Meern, Gras maaien, Groentekok, Muziek maken, Mijn dierentuin en Helpen op de camping. Twintig grote gekleurde vlakken met een plaatje.">
+<meta name="claude:search" content="Startpagina met eenentwintig Nederlandse leerspellen voor kinderen van 4 tot 7 jaar: Raketrekenen, Doolhof, Woordpuzzel, Zoek de verschillen, Penalty's en Vrije trap (voetbal), Dierenbakkerij, Cavia kapper, Tandenpoetsen, Helikoptermissie, Ontdek Nederland en Ontdek Europa (topografie), Klokkijken, Verkeersregels, Fietsen in De Meern, Gras maaien, Groentekok, Muziek maken, Mijn dierentuin, Helpen op de camping en Pannenkoeken bakken. Eenentwintig grote gekleurde vlakken met een plaatje.">
 <meta name="theme-color" content="#23306b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="samen/basis.css">
 <style>
-main{position:fixed;inset:0;display:grid;grid-template:repeat(5,1fr)/repeat(4,minmax(0,1fr));color:#fff;text-align:center}
+main{position:fixed;inset:0;display:grid;grid-template:repeat(7,1fr)/repeat(3,minmax(0,1fr));color:#fff;text-align:center}
 main a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;font-size:clamp(11px,2.85vmin,27px);letter-spacing:-.01em;line-height:1.1;padding:env(safe-area-inset-top) 5px env(safe-area-inset-bottom)}
 main a:active{filter:brightness(1.15)}main a:focus-visible{outline-offset:-8px}
 main img{width:1em;height:1em;display:block}
-main b{font-size:min(14vw,9.5vh,120px);line-height:1}
-@media (orientation:landscape){main{grid-template:repeat(4,1fr)/repeat(5,minmax(0,1fr))}main b{font-size:min(10vw,12vh,120px)}}
+main b{font-size:min(15vw,7.2vh,120px);line-height:1}
+@media (orientation:landscape){main{grid-template:repeat(3,1fr)/repeat(7,minmax(0,1fr))}main a{font-size:clamp(11px,min(3.6vh,1.6vw),27px)}main b{font-size:min(8vw,14vh,120px)}}
 </style>
 </head>
 <body>
@@ -41,6 +41,7 @@ main b{font-size:min(14vw,9.5vh,120px);line-height:1}
   <a href="muziek/index.html" style="background:#6a3a92"><b aria-hidden="true">🎵</b>Muziek maken</a>
   <a href="dierentuin/index.html" style="background:#b87414"><b aria-hidden="true">🦁</b>Mijn dierentuin</a>
   <a href="camping/index.html" style="background:#2f7a5a"><b aria-hidden="true">🏕️</b>Helpen op de camping</a>
+  <a href="pannenkoek/index.html" style="background:#a8552f"><b aria-hidden="true">🥞</b>Pannenkoeken bakken</a>
 </main>
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

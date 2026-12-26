@@ -9,7 +9,7 @@ const vrienden = () => KINDEREN.filter(w => w !== wie), na = (ms,f) => { const r
 
 // ---- Hulpjes ----
 function spreek(t, w = null) { const z = $('zegt'); z.textContent = ''; if (w) { const b = document.createElement('b'); b.textContent = MENSEN[w].naam+': '; z.append(b); } const kaal = t.replaceAll('|',''); z.append(kaal); z.classList.add('aan'); zegT = Math.max(3.4,kaal.length*.075); zeg(t); }
-let frT = 0; function zegFr(t) { clearTimeout(frT); if (!geluid || !window.speechSynthesis) return; const st = speechSynthesis.getVoices().find(s => /^fr/i.test(s.lang)); if (!st) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.voice = st; u.rate = .8; const nu = () => { const r = Stem.rest(); if (r > 0) frT = setTimeout(nu,Math.min(300,r*1000+40)); else speechSynthesis.speak(u); }; nu(); } // komt na de Nederlandse zin
+let frT = 0; function zegFr(t) { clearTimeout(frT); const r = Stem.rest(); if (r > 0) frT = setTimeout(() => zegFr(t),Math.min(300,r*1000+40)); else zeg(t); } // Frans: komt na de Nederlandse zin
 function stand(f, t = '') { $('stand').hidden = f === null; $('stand').firstChild.style.setProperty('--v',f*100+'%'); $('stand').lastChild.textContent = t; }
 function paneel(html, klik) { const p = $('paneel'); $('spel').classList.toggle('smal',!html.includes('tegels')); p.innerHTML = html; p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => klik(b.dataset.k,b)); }
 const uitlegPaneel = t => paneel(`<div class="uitlegtekst">${t}</div>`);
